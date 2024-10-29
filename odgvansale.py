@@ -1,0 +1,57 @@
+from flask import Flask,render_template,jsonify
+from app import app
+from dbconn import *
+from datetime import datetime
+
+from dbconods import *
+
+@app.route('/vansaleLogin', methods=['POST'])
+def vansaleLogin():
+    body = request.get_json()
+    with getcursor() as cur:
+        sql = "select code,name_1,title,ic_wht,ic_shelf from erp_user  where code=%s and password=%s"
+        cur.execute(sql,(body['username'],body['password']))
+        data= cur.fetchone()
+    return jsonify(data) 
+
+@app.route('/listrequestVansale/<id>')
+def listrequestVansale(id):
+    with getcursor() as cur:
+        cur.execute("""select doc_no,to_char(doc_date,'dd-MM-yyyy') as doc_date,remark,doc_time,doc_format_code,
+                    wh_from,location_from,wh_to,location_to,creator_code,doc_success
+                        from ic_trans where trans_flag='124' limit 10""",(id,))
+        listitem = cur.fetchall()
+        print(listitem)
+    return jsonify({'list':listitem})
+
+@app.route('/vanstock', methods=['POST'])
+def vanstock():
+    body = request.get_json()
+    with getcursor() as cur:
+        cur.execute("""select a.ic_code,ic_name,a.balance_qty,ic_unit_code,b.average_cost,COALESCE(c.barcode,'') as barcode,
+                        group_main,d.name_1 as main_name,group_sub,e.name_1 as sub_name,item_brand,b.average_cost::text as average_cost,
+                        f.name_1 as item_cat_name,item_category
+                        from sml_ic_function_stock_balance_warehouse_location('2099-12-31', '',%s,%s) a
+                        left join ic_inventory b on b.code=a.ic_code
+                        left join ic_inventory_barcode c on c.ic_code=b.code
+                        left join ic_group d on d.code=b.group_main
+                        left join ic_group_sub e on e.code=b.group_sub
+                        left join ic_category f on f.code=b.item_category
+                        """,(body['wh_code'],body['sh_code']))
+        listitem = cur.fetchall()
+        print(listitem)
+    return jsonify({'list':listitem})
+
+
+@app.route('/savereqestbyvansale', methods=['POST'])
+def savereqestbyvansale():
+    body = request.get_json()
+    print(body)
+    with getcursorods() as cur:
+        cur.execute("""
+insert into (trans_type,trans_flag,doc_date,doc_no,branch_code,remark,status,doc_time,doc_format_code,wh_from,location_from,
+wh_to,location_to,creator_code)values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                        (body['emp_code'],body['user_assigt'],body['doc_date'],body['doc_no']))
+    return jsonify({
+        "status":"complete"
+    }),200

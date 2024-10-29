@@ -1,0 +1,23 @@
+from flask import Flask,render_template
+from flask_cors import CORS
+
+
+app = Flask(__name__)
+
+
+# เปิดใช้งาน CORS สำหรับทุกโดเมน
+CORS(app)
+app.config["SESSION_PERMANENT"] = False
+app.config["SESSION_TYPE"] = "filesystem"
+app.secret_key = "secret key"
+
+from  odgStock import *
+from  odgSale import *
+from  odgSaleDetail import *
+from  odservice import *
+from  odgvansale import *
+
+if __name__ == "__main__":
+    app.run(debug=True,host='0.0.0.0')
+    
+    
