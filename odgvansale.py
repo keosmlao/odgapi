@@ -19,7 +19,7 @@ def listrequestVansale(id):
     with getcursor() as cur:
         cur.execute("""select doc_no,to_char(doc_date,'dd-MM-yyyy') as doc_date,remark,doc_time,doc_format_code,
                     wh_from,location_from,wh_to,location_to,creator_code,doc_success
-                        from ic_trans where trans_flag='124' limit 10""",(id,))
+                        from ic_trans where trans_flag='124' and wh_to=%s limit 10""",(id,))
         listitem = cur.fetchall()
         print(listitem)
     return jsonify({'list':listitem})
@@ -28,7 +28,7 @@ def listrequestVansale(id):
 def vanstock():
     body = request.get_json()
     with getcursor() as cur:
-        cur.execute("""select a.ic_code,ic_name,a.balance_qty,ic_unit_code,b.average_cost,COALESCE(c.barcode,'') as barcode,
+        cur.execute("""select a.ic_code,ic_name,(a.balance_qty::int)::text,ic_unit_code,b.average_cost,COALESCE(c.barcode,'') as barcode,
                         group_main,d.name_1 as main_name,group_sub,e.name_1 as sub_name,item_brand,b.average_cost::text as average_cost,
                         f.name_1 as item_cat_name,item_category
                         from sml_ic_function_stock_balance_warehouse_location('2099-12-31', '',%s,%s) a
@@ -47,11 +47,27 @@ def vanstock():
 def savereqestbyvansale():
     body = request.get_json()
     print(body)
-    with getcursorods() as cur:
-        cur.execute("""
-insert into (trans_type,trans_flag,doc_date,doc_no,branch_code,remark,status,doc_time,doc_format_code,wh_from,location_from,
-wh_to,location_to,creator_code)values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-                        (body['emp_code'],body['user_assigt'],body['doc_date'],body['doc_no']))
+    with getcursor() as cur:
+        dateTimeObj = datetime.now()
+        get_docmonth = dateTimeObj.strftime("%Y%m")
+        cur.execute("SELECT  max(SUBSTRING(doc_no,4)) as doc_no FROM ic_trans where trans_flag='124' and doc_format_code='VRP'")
+        data = cur.fetchone() 
+        if data['doc_no']==None:
+            doc_no='VRP'+str(get_docmonth+'00001')
+        else:
+            doc_no='VRP'+str(int(data['doc_no'])+1)
+        print(body['detail'])
+        for item in body['detail']:
+            cur.execute("""insert into ic_trans_detail(trans_type,trans_flag,doc_date,doc_no,item_code,barcode,item_name,unit_code,
+                            qty,branch_code,wh_code,shelf_code,wh_code_2,shelf_code_2,stand_value,divide_value,ref_row,doc_time,
+                            doc_date_calc,doc_time_calc,sale_code)values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                            (3,124,body['doc_date'],doc_no,item['item_code'],item['barcode'],item['item_name'],item['unit_code'],
+                             item['qty'],'00',body['from_wh'],body['from_sh'],body['to_wh'],body['to_sh'],1,1,-1,body['doc_time'],body['doc_date']
+                             ,body['doc_time'],body['user_created']))
+        cur.execute("""insert into ic_trans(trans_type,trans_flag,branch_code,status,doc_format_code,doc_no,doc_date,remark,doc_time,wh_from,location_from,
+                        wh_to,location_to,creator_code,sale_code)values(3,124,'00',0,'VRP',%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                        (doc_no,body['doc_date'],body['remark'],body['doc_time'],body['from_wh'],body['from_sh'],body['to_wh'],body['to_sh']
+                         ,body['user_created'],body['user_created']))
     return jsonify({
         "status":"complete"
     }),200
