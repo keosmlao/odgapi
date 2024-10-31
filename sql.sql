@@ -262,3 +262,35 @@ CREATE TABLE IF NOT EXISTS customer
 	status smallint DEFAULT 0,
 	created_date_time_now timestamp without time zone DEFAULT now()
 )
+
+
+
+CREATE TABLE IF NOT EXISTS vansale_route_plan
+(
+    roworder serial PRIMARY KEY,
+	doc_no character varying,
+	doc_date date,
+	sale_code character varying,
+	approve_status smallint DEFAULT 0,
+	approve_date timestamp without time zone,
+	approve_user character varying,
+	start_plan timestamp without time zone,
+	finish_plan timestamp without time zone,
+	creator_code character varying,
+	area_code character varying,
+	logistic_area character varying,
+	status smallint DEFAULT 0,
+	created_date_time_now timestamp without time zone DEFAULT now()
+)
+
+CREATE TABLE IF NOT EXISTS vansale_route_plan_detail
+(
+    roworder serial PRIMARY KEY,
+	doc_no character varying,
+	doc_date date
+	cust_code character varying,
+	sale_code character varying,
+	checkin timestamp without time zone,
+	latlng character varying,
+	status smallint DEFAULT 0,
+)

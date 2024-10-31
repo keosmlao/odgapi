@@ -71,3 +71,82 @@ def savereqestbyvansale():
     return jsonify({
         "status":"complete"
     }),200
+@app.route('/check_route_plan_start/<id>')
+def check_route_plan_start(id):
+    with getcursor() as cur:
+        cur.execute("SELECT * FROM public.vansale_route_plan where sale_code=%s and start_plan notnull",(id,))
+        data= cur.fetchone()
+        if data:
+            return jsonify({
+                "status":"1"
+            }),200
+        else:
+            return jsonify({
+                "status":"0"
+            }),200
+@app.route('/listvanrouteplan/<id>')
+def listvanrouteplan(id):
+    with getcursor() as cur:
+        cur.execute("""SELECT  doc_no, to_char(doc_date,'dd-MM-yyyy') as doc_date, sale_code,start_plan, finish_plan, creator_code, 
+                area_code,b.name_1 as area_name, logistic_area,c.name_1 as logistic_name
+                FROM vansale_route_plan a
+                left join ar_sale_area b on b.code=a.area_code
+                left join ar_logistic_area c on c.code=a.logistic_area
+                where sale_code='22020' and start_plan isnull""",(id,))
+        listitem = cur.fetchall()
+        print(listitem)
+    return jsonify({'list':listitem})
+
+
+@app.route('/listvanrouteplanDetail/<id>')
+def listvanrouteplanDetail(id):
+    with getcursor() as cur:
+        cur.execute("""SELECT doc_no, doc_date, cust_code,b.name_1 as cust_name, a.sale_code, checkin, latlng,latitude,longitude,
+                        d.name_1 as area_name,e.name_1 as logistic_name,address,
+                        trim(coalesce( h.name_1,' ')||'-'||coalesce(g.name_1,' ')||'-'||coalesce(f.name_1,' ')) as address_2 ,
+                        (select total_amount from ic_trans where cust_code=a.cust_code and trans_flag=44. and last_status=0 order by roworder limit 1) as total_amount
+                        FROM vansale_route_plan_detail a
+                        left join ar_customer b on b.code=a.cust_code
+                        left join ar_customer_detail c on c.ar_code=a.cust_code
+                        left join ar_sale_area d on d.code=a.area_code
+                        left join ar_logistic_area e on e.code=a.logistic_area
+                        left join erp_province f on f.code=b.province
+                        left join erp_amper g on g.code=b.amper and g.province=b.province
+                        left join erp_tambon h on h.code=b.amper and h.province=b.province and h.code=b.tambon
+                        where doc_no=%s""",(id,))
+        listitem = cur.fetchall()
+        print(listitem)
+    return jsonify({'list':listitem})
+
+
+
+@app.route('/start_plan', methods=['POST'])
+def start_plan():
+    body = request.get_json()
+    with getcursor() as cur:
+        cur.execute("UPDATE vansale_route_plan SET start_plan=%s WHERE doc_no=%s",(body['plan_start'],body['doc_no']))
+    return  jsonify({'status':'complete'})
+
+
+
+@app.route('/listcustomerinnroute/<id>')
+def listcustomerinnroute(id):
+    with getcursor() as cur:
+        cur.execute("""SELECT a.doc_no, a.doc_date, a.cust_code,b.name_1 as cust_name, a.sale_code, coalesce(checkin::text,'') as checkin, latlng,latitude,longitude,
+d.name_1 as area_name,e.name_1 as logistic_name,address,
+trim(coalesce( h.name_1,' ')||'-'||coalesce(g.name_1,' ')||'-'||coalesce(f.name_1,' ')) as address_2 ,
+trim(to_char((select total_amount from ic_trans where cust_code=a.cust_code and trans_flag=44 and last_status=0 order by roworder limit 1),'999G999G999G999D99')) as total_amount,
+trim(to_char((select total_amount from cb_trans where ap_ar_code=a.cust_code and trans_flag in(44,239) order by roworder limit 1),'999G999G999G999D99')) as payment
+FROM vansale_route_plan_detail a
+left join ar_customer b on b.code=a.cust_code
+left join ar_customer_detail c on c.ar_code=a.cust_code
+left join ar_sale_area d on d.code=a.area_code
+left join ar_logistic_area e on e.code=a.logistic_area
+left join erp_province f on f.code=b.province
+left join erp_amper g on g.code=b.amper and g.province=b.province
+left join erp_tambon h on h.code=b.amper and h.province=b.province and h.code=b.tambon
+left join vansale_route_plan i on i.doc_no=a.doc_no
+                        where a.sale_code=%s and start_plan notnull""",(id,))
+        listitem = cur.fetchall()
+        print(listitem)
+    return jsonify({'list':listitem})
