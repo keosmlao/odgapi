@@ -14,7 +14,7 @@ app.secret_key = "secret key"
 from  odgStock import *
 from  odgSale import *
 from  odgSaleDetail import *
-from  odservice import *
+from  odservice_installation import *
 from  odgvansale import *
 
 if __name__ == "__main__":

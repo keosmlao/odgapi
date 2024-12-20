@@ -9,7 +9,7 @@ def mobileSalelogin():
     body = request.get_json()
     print(body)
     with getcursor() as cur:
-        sql = "select code,name_1,upper(title) as title,side,department,area_code,logistic_code,id_card as pricegroup,ic_wht,ic_shelf from erp_user where code=%s and password=%s"
+        sql = "select code,name_1,upper(title) as title,side,department,area_code,logistic_code,id_card as pricegroup,ic_wht,ic_shelf,bu from erp_user where code=%s and password=%s"
         cur.execute(sql,(body['username'],body['password']))
         data= cur.fetchone()
     return jsonify(data) 
@@ -116,27 +116,6 @@ def saletotalday():
     return jsonify(listitem)
 
 
-@app.route('/sale_route_plan', methods=['POST'])
-def sale_route_plan():
-    body = request.get_json()
-    with getcursor() as cur:
-        cur.execute("""select a.roworder,ar_code,b.name_1 as cust_name,c.name_1 as area_name,d.name_1 as logistic_name,month_part,
-                        year_part,weekly,day_visit,checkin,psi,crm, 
-                        case when checkin_time isnull then 'ຍັງບໍໃດ່ເຂົ້າຢ້ຽມຮ້ານ' else 'ວັນ/ເວລາເຂົ້າຮ້ານ: '||to_char(checkin_time,'dd-MM-YYY HH:MM') end as checkin_time,
-                        case when checkin_time notnull and  checkout_time isnull then 'ກຳລັງຢ້ຽມຮ້ານ' else 'ວັນ/ເວລາອອກຮ້ານ: '||to_char(checkin_time,'dd-MM-YYY HH:MM') end as checkout_time
-                        ,a.status
-                        from odg_callcard_route_plan a
-                        left join ar_customer b on b.code=a.ar_code
-                        left join ar_sale_area c on c.code=a.sale_area
-                        left join ar_logistic_area  d on d.code=a.logistic_area
-                        where  sale_area=ANY(%s) and logistic_area=ANY(%s) and year_part=%s and month_part=%s  order by  a.roworder ASC""",
-                        (body['area_code'].split(','),body['logistic_area'].split(','),body['year_part'],body['month_part']))
-        listitem = cur.fetchall()
-        print(listitem)
-    return jsonify({'list':listitem})
-
-
-
 @app.route('/psilistbycust', methods=['POST'])
 def psilistbycust():
     body = request.get_json()
@@ -149,20 +128,6 @@ def psilistbycust():
         print(listitem)
     return jsonify({'list':listitem})
 
-@app.route('/check_in_customer', methods=['POST'])
-def check_in_customer():
-    body = request.get_json()
-    print(body['route_id'])
-    with getcursor() as cur:
-
-        cur.execute("""INSERT INTO odg_callcard_checkin(route_id, doc_date, cust_code, sale_code, lat,lng, pic1, pic2, pic3, pic4, pic5,time_in)
-                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s);""",
-                        (body['route_id'],body['doc_date'],body['cust_code'],body['sale_code'],body['lat'],body['lng'],body['pic1'],body['pic2'],
-                         body['pic3'],body['pic4'],body['pic5'],body['time_in']))
-        cur.execute("update odg_callcard_route_plan set checkin=1,checkin_time=LOCALTIMESTAMP(0) where roworder::text=%s",(str(body['route_id'],),))
-    return jsonify({
-        "status":"complete"
-    }),200
 
 @app.route('/check_in_customer_detail/<id>')
 def check_in_customer_detail(id):
@@ -376,10 +341,19 @@ def trackinglist(id):
 @app.route('/allproduct')
 def allproduct():
     with getcursor() as cur:
-        cur.execute("""select a.code,a.name_1,unit_cost, COALESCE(b.barcode,'') as barcode,group_main,c.name_1 as main_name,group_sub,d.name_1 as sub_name,item_brand,average_cost::text as average_cost from ic_inventory  a
-                        left join ic_inventory_barcode b on b.ic_code=a.code
-                        left join ic_group c on c.code=a.group_main
-                        left join ic_group_sub d on d.code=a.group_sub where balance_qty>0""")
+        cur.execute("""select a.code,a.name_1,unit_cost, COALESCE(b.barcode,'') as barcode,COALESCE(group_main,'') as group_main,
+                    COALESCE(c.name_1,'') as main_name,COALESCE(group_sub,'') as group_sub,COALESCE(d.name_1,'') as sub_name,
+                    COALESCE(group_sub2,'') as group_sub2,COALESCE(e.name_1,'') as sub_name_2,COALESCE(item_brand,'') as item_brand,
+                    COALESCE(average_cost::text,'0') as average_cost,COALESCE(item_category,'') as item_category,
+                    COALESCE(f.name_1,'') as cat_name,COALESCE(item_pattern,'') as item_pattern ,COALESCE(g.name_1,'') as pattern_name
+                    from ic_inventory  a
+                    left join ic_inventory_barcode b on b.ic_code=a.code
+                    left join ic_group c on c.code=a.group_main
+                    left join ic_group_sub d on d.code=a.group_sub 
+                    left join ic_group_sub2 e on e.code=a.group_sub2
+                    left join ic_category f on f.code=a.item_category
+                    left join ic_pattern g on g.code=a.item_pattern
+                    where balance_qty>0 """)
         listitem = cur.fetchall()
         print(listitem)
     return jsonify({'list':listitem})
@@ -466,12 +440,13 @@ def sale_discount():
 def customerlist():
     body = request.get_json()
     with getcursor() as cur:
-        print(body['query'])
+        print(body)
         if body['query']=='':
             cur.execute("""
                         select a.code as cust_code,a.name_1 as cust_name,address
                         ,COALESCE(f.name_1,'')||'-'||COALESCE(e.name_1,'')||'-'||COALESCE(d.name_1,'')as adress1,COALESCE(telephone) as telephone
-                        ,h.name_1 as group_main_name,i.name_1 as group_sub_name,c.credit_status from ar_customer a
+                        ,area_code, logistic_area,h.name_1 as group_main_name,i.name_1 as group_sub_name,c.credit_status 
+                        from ar_customer a
                         left join ar_customer_detail c on a.code=c.ar_code
                         left join erp_province d on d.code=a.province
                         left join erp_amper e on e.code=a.amper and e.province=a.province
@@ -726,10 +701,8 @@ def saveorder():
         doc_code='EIAC'
     elif body['department_code'] in ('2021','2022,2023,2024') and body['trans_type']=='3':
         doc_code='EDAC'
-    elif body['department_code'] in ('2021','2022,2023,2024') and body['trans_type']=='3':
-        doc_code='EDAC'
     elif body['department_code'] in ('2011','2012,2013,2014') and body['trans_type']=='1':
-        doc_code='ESEC'
+        doc_code='ESCE'
     elif body['department_code'] in ('2011','2012,2013,2014') and body['trans_type']=='2':
         doc_code='EICE'
     elif body['department_code'] in ('2011','2012,2013,2014') and body['trans_type']=='3':
@@ -752,7 +725,6 @@ def saveorder():
         doc_code='EISP'
     elif body['department_code'] in ('2041','2042,2043,2044') and body['trans_type']=='3':
         doc_code='E4SP'
-    print(doc_code)
     doc_no =getDocno(doc_code)
     with getcursor() as cur:
         dateTimeObj = datetime.now()
@@ -896,3 +868,126 @@ def getDocno(id):
             doc = bil_no['doc_no']
             doc_no =id+str(1 +doc)
         return doc_no
+    
+
+
+
+@app.route('/saleoderpdf/<id>')
+def saleoderpdf(id):
+    with getcursor() as cur:
+        cur.execute("""
+                    select doc_no,to_char(doc_date,'dd-MM-YYYY') as doc_date,cust_code,b.name_1 as cust_name,b.address,b.telephone,trim(to_char(total_value,'999G999G999G999D99')) as total_value, 
+                    trim(to_char(total_amount,'999G999G999G999D99'))  as total_amount,sale_code,c.name_1 as sale_name,vat_rate,trans_type,vat_type,credit_day,currency_code,a.remark,credit_date,trim(to_char(total_vat_value,'999G999G999G999D99')) as total_vat_value,
+                        (select json_agg(row) from ( 
+                        select doc_no,item_code,item_name,qty,unit_code,trim(to_char(price,'999G999G999G999D99')) as price,trim(to_char(sum_amount,'999G999G999G999D99')) as sum_amount from ic_trans_detail where doc_no=a.doc_no order by roworder ASC) 
+                        row) as list
+                        from  ic_trans a 
+                        left join ar_customer b on b.code=a.cust_code
+                        left join erp_user c on c.code=a.sale_code
+                     where doc_no=%s""",(id,))
+        listitem = cur.fetchone()
+    return jsonify(listitem)
+
+
+@app.route('/saverouteplanSale', methods=['POST'])
+def saverouteplanSale():
+    body = request.get_json()
+    print(body)
+    with getcursor() as cur:
+        cur.execute("select (coalesce(max( doc_no::int),(to_char(current_date,'YYYY')||'00000')::int)+1)::text as code  from  odg_route_plan")
+        data = cur.fetchone() 
+        doc_no=data['code']
+        cur.execute("""INSERT INTO odg_route_plan(doc_no, doc_date, sale_code, estimate_start, estimate_finish, creator_code, bu,area_code, logistic_area)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s);""",
+                        (doc_no,body['doc_date'],body['sale_code'],body['from_date_est'],body['to_date_est'],body['creator_code'],body['bu'],body['area_code'],body['logistic_area']))
+        for item in body['bill']:
+            # PAY
+            cur.execute("""INSERT INTO odg_route_plan_detail(doc_no, doc_date, cust_code, sale_code, area_code, logistic_area)
+                        VALUES (%s,%s,%s,%s,%s,%s)""",
+                        (doc_no,body['doc_date'],item['cust_code'],body['sale_code'],item['area_code'], item['logistic_area'] ))
+    return 'complete',200
+
+@app.route('/sale_route_plan', methods=['POST'])
+def sale_route_plan():
+    body = request.get_json()
+    print(body['year_part'])
+    with getcursor() as cur:
+        cur.execute("""SELECT  doc_no,to_char(doc_date,'dd-MM-yyyy') as  doc_date, sale_code, approve_status, approve_date, approve_user, 
+                       coalesce(to_char(estimate_start,'dd-MM-yyyy'),'') as estimate_start,to_char(estimate_finish,'dd-MM-yyyy') as  estimate_finish, 
+                        coalesce(to_char(start_plan,'dd-MM-yyyy HH24:MI'),'') as start_plan,coalesce(to_char(finish_plan,'dd-MM-yyyy HH24:MI'),'') as finish_plan, creator_code,e.name_1 as creator, a.area_code,c.name_1 as area_name, 
+                        a.logistic_area,d.name_1 as logistic_name, car, driver, a.status, a.bu,b.name_1 as bu_name,
+                    case when start_plan isnull then 'ລໍຖ້າເລີ່ມແຜນ'  when finish_plan isnull then 'ກຳລັງດຳເນີມຕາມແຜນ' else 'ສຳເລັດ' end as route_plan_status 
+                        FROM odg_route_plan a 
+                        left join odg_bu b on b.code=a.bu
+                        left join ar_sale_area c on c.code=a.area_code
+                        left join ar_logistic_area d on d.code=a.logistic_area
+                        left join erp_user e on e.code=a.creator_code
+where to_char(estimate_start,'MM-YYYY')=%s and a.bu=%s and sale_code=%s""",(body['year_part'],body['bu'],body['sale_code']))
+        listitem = cur.fetchall()
+        print(listitem)
+    return jsonify({'list':listitem})
+
+
+@app.route('/sale_route_plan_detail/<id>')
+def sale_route_plan_detail(id):
+    with getcursor() as cur:
+        cur.execute("""SELECT a.roworder, doc_no, cust_code,e.name_1 as cust_name,e.address,
+                        coalesce(i.name_1,'')||'-'||coalesce(h.name_1,'')||'-'||coalesce(g.name_1,'') as address2,a.sale_code,
+                        a.area_code,b.name_1 as area_name,a.logistic_area,c.name_1 as logistic_name 
+                        ,latlng,latitude||','||longitude as cust_latlng,psi,crm,
+                        coalesce(to_char(checkin_time,'dd-MM-yyyy HH24:MI'),'') as checkin_time,
+                        coalesce(to_char(checkout_time,'dd-MM-yyyy HH24:MI'),'') as checkout_time, a.status,
+                        longitude::int,
+                        trim(to_char((select total_amount from ic_trans where cust_code=a.cust_code and trans_flag=44 and last_status=0 order by roworder limit 1),'999G999G999G999D99')) as total_amount,
+                        trim(to_char((select total_amount from cb_trans where ap_ar_code=a.cust_code and trans_flag in(44,239) order by roworder limit 1),'999G999G999G999D99')) as payment,
+                            credit_status
+                        FROM odg_route_plan_detail a
+                        left join ar_sale_area b on b.code=a.area_code
+                        left join ar_logistic_area c on c.code=a.logistic_area
+                        left join erp_user d on d.code=a.sale_code
+                        left join ar_customer e on e.code=a.cust_code
+                        left join ar_customer_detail f on f.ar_code=a.cust_code
+                        left join erp_province g on g.code=e.province
+                        left join erp_amper h on h.code=e.amper and h.province=e.province
+                        left join erp_tambon i on i.code=e.amper and h.province=e.province and i.code=e.tambon
+                    where doc_no=%s""",(id,))
+        listitem = cur.fetchall()
+        print(listitem)
+    return jsonify({'list':listitem})
+
+
+@app.route('/start_route_plan/<id>')
+def start_route_plan(id):
+    with getcursor() as cur:
+        cur.execute("UPDATE odg_route_plan SET  start_plan=LOCALTIMESTAMP(0) WHERE doc_no=%s",(id,))
+    return  jsonify({'status':'complete'})
+
+@app.route('/finish_route_plan/<id>')
+def finish_route_plan(id):
+    with getcursor() as cur:
+        cur.execute("UPDATE odg_route_plan SET  finish_plan=LOCALTIMESTAMP(0) WHERE doc_no=%s",(id,))
+    return  jsonify({'status':'complete'})
+
+
+
+@app.route('/check_in_customer', methods=['POST'])
+def check_in_customer():
+    body = request.get_json()
+    print(body['roworder'])
+    with getcursor() as cur:
+
+        cur.execute("""INSERT INTO odg_callcard_checkin(route_id, doc_date, cust_code, sale_code, lat,lng, pic1, pic2, pic3, pic4, pic5,time_in)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s);""",
+                        (body['route_id'],body['doc_date'],body['cust_code'],body['sale_code'],body['lat'],body['lng'],body['pic1'],body['pic2'],
+                         body['pic3'],body['pic4'],body['pic5'],body['time_in']))
+        cur.execute("update odg_route_plan_detail set checkin_time=LOCALTIMESTAMP(0) where roworder::text=%s",(str(body['roworder'],),))
+    return jsonify({
+        "status":"complete"
+    }),200
+
+
+@app.route('/check_out_customer/<id>')
+def start_check_out_customerroute_plan(id):
+    with getcursor() as cur:
+        cur.execute("update odg_route_plan_detail set checkout_time=LOCALTIMESTAMP(0) where roworder::text=%s",(id,))
+    return  jsonify({'status':'complete'})

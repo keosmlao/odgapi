@@ -294,3 +294,310 @@ CREATE TABLE IF NOT EXISTS vansale_route_plan_detail
 	latlng character varying,
 	status smallint DEFAULT 0,
 )
+
+CREATE TABLE IF NOT EXISTS tb_bu
+(
+    roworder serial PRIMARY KEY,
+	code character varying,
+	name_1 character varying,
+	status smallint DEFAULT 0,
+	created_date_time_now timestamp without time zone DEFAULT now()
+)
+
+
+CREATE TABLE IF NOT EXISTS odg_service_install
+(
+    roworder serial PRIMARY KEY,
+	job_code character varying,
+	job_date timestamp without time zone  ,
+	ref_doc_no  character varying,
+	ref_doc_date date,
+	cust_code  character varying,
+	latlng  character varying,
+	appoint_date date,
+	remark  character varying,
+	emp_code character varying,
+	assigh_time timestamp without time zone,
+	assigh_user character varying,
+	emp_confirm timestamp without time zone,
+	checking_start timestamp without time zone,
+	checking_finish timestamp without time zone,
+	is_cancel smallint DEFAULT 0,
+	appoint_change smallint DEFAULT 0,
+	job_finish timestamp without time zone,
+	user_created character varying,
+	created_date_time_now timestamp without time zone DEFAULT now()
+)
+
+CREATE TABLE IF NOT EXISTS odg_service_install_detail
+(
+    roworder serial PRIMARY KEY,
+	job_code character varying,
+	job_date timestamp without time zone  ,
+	ref_doc_no  character varying,
+	ref_doc_date date,
+	cust_code  character varying,
+	item_code  character varying,
+	item_name character varying,
+	item_code_1 character varying,
+	item_name_1 character varying,
+	qty numeric,
+	unit_code character varying,
+	emp_code character varying,
+	status smallint DEFAULT 0,
+	user_created character varying,
+	created_date_time_now timestamp without time zone DEFAULT now()
+)
+
+
+CREATE TABLE IF NOT EXISTS odg_service_bu
+(
+    roworder serial PRIMARY KEY,
+	code character varying,
+	name_1 character varying,
+	status smallint,
+	created_date_time_now timestamp without time zone DEFAULT now()
+)
+
+
+CREATE TABLE IF NOT EXISTS public.odg_service_install_appoint_change_job
+(
+   roworder serial PRIMARY KEY,
+    job_code character varying COLLATE pg_catalog."default",
+    emp_code character varying COLLATE pg_catalog."default",
+    old_appoint_time timestamp without time zone,
+    new_appoint_time timestamp without time zone,
+    remark character varying COLLATE pg_catalog."default",
+    approve_status smallint DEFAULT 0,
+    user_approve character varying COLLATE pg_catalog."default",
+    status smallint DEFAULT 0,
+    date_time timestamp without time zone,
+    created_date_time_now timestamp without time zone DEFAULT now()
+)
+
+CREATE TABLE IF NOT EXISTS public.odg_service_install_cancel_job
+(
+    roworder serial PRIMARY KEY,
+    job_code character varying COLLATE pg_catalog."default",
+    emp_code character varying COLLATE pg_catalog."default",
+    approve_status smallint DEFAULT 0,
+    remark character varying COLLATE pg_catalog."default",
+    user_approve character varying COLLATE pg_catalog."default",
+    status smallint DEFAULT 0,
+    date_time timestamp without time zone,
+    created_date_time_now timestamp without time zone DEFAULT now()
+)
+
+CREATE TABLE IF NOT EXISTS public.odg_service_install_standard
+(
+	    roworder serial PRIMARY KEY,
+    code character varying COLLATE pg_catalog."default",
+    name_1 character varying COLLATE pg_catalog."default",
+    remark character varying COLLATE pg_catalog."default",
+    status smallint,
+    created_date_time_now timestamp without time zone DEFAULT now()
+)
+CREATE TABLE IF NOT EXISTS public.ods_service_install_standard_in_job
+(
+        roworder serial PRIMARY KEY,
+    standard_id character varying COLLATE pg_catalog."default",
+    job_code character varying COLLATE pg_catalog."default",
+    emp_code character varying COLLATE pg_catalog."default",
+    pic character varying COLLATE pg_catalog."default",
+    approve_status smallint,
+    remark character varying COLLATE pg_catalog."default",
+    user_approve character varying COLLATE pg_catalog."default",
+    created_date_time_now timestamp without time zone DEFAULT now(),
+    date_time timestamp without time zone,
+    status smallint
+)
+
+
+
+
+CREATE TABLE IF NOT EXISTS odg_vansale_bank_transection
+(
+    roworder serial PRIMARY KEY,
+	doc_no character varying,
+	doc_date character varying,
+	bank_account character varying,
+	total_amount character varying,
+	pic,
+	    created_date_time_now timestamp without time zone DEFAULT now(),
+	status smallint
+)
+
+
+CREATE TABLE IF NOT EXISTS odg_vansale_dispatch
+(
+    roworder serial PRIMARY KEY,
+	doc_no character varying,
+	doc_date date,
+	confirmdispatch_date  timestamp without time zone
+	sign ,
+	created_date_time_now timestamp without time zone DEFAULT now(),
+	status smallint
+)
+
+
+CREATE TABLE IF NOT EXISTS odg_vansale_count_stock
+(
+    roworder serial PRIMARY KEY,
+	doc_no character varying,
+	doc_date date,
+	item_count  character varying,
+	wh_code  character varying,
+	sh_code  character varying,
+	doc_time  character varying,
+	user_created  character varying,
+	sign_comfirm_1  character varying,
+	sign_comfirm_2  character varying,
+	created_date_time_now timestamp without time zone DEFAULT now(),
+	status smallint
+)
+CREATE TABLE IF NOT EXISTS odg_vansale_count_stock_detail
+(
+    roworder serial PRIMARY KEY,
+	doc_no character varying,
+	doc_date date,
+	item_code  character varying,
+	item_name  character varying,
+	balance_qty numeric,
+	count_qty numeric,
+	wh_code  character varying,
+	sh_code  character varying,
+	doc_time  character varying,
+	created_date_time_now timestamp without time zone DEFAULT now(),
+	status smallint
+)
+
+
+
+CREATE TABLE IF NOT EXISTS odg_bu
+(
+	roworder serial PRIMARY KEY,
+    code character varying,
+	name_1 character varying,
+	remark  character varying,
+	status smallint DEFAULT 0,
+	created_date_time_now timestamp without time zone DEFAULT now(),
+)
+
+
+
+
+CREATE OR REPLACE FUNCTION public.odg_wms_location_balance(
+	odg_wh_code text,
+	odg_shelf_code text,
+	odg_shelf_code1 text)
+    RETURNS TABLE(ic_code text, ic_name text, balance_qty numeric, ic_unit_code text, ic_wh_code text, ic_shelf_code text, ic_shelf_code1 text) 
+    LANGUAGE 'plpgsql'
+    COST 100
+    VOLATILE PARALLEL UNSAFE
+    ROWS 1000
+
+AS $BODY$
+BEGIN
+    IF odg_shelf_code = '' AND odg_shelf_code1 = '' THEN
+        RETURN QUERY
+        SELECT item_code::TEXT, item_name::TEXT,
+               SUM(CASE WHEN calc_flag = -1 THEN -1 * qty ELSE qty END)::NUMERIC,
+               unit_code::TEXT, wh_code::TEXT, shelf_code::TEXT, shelf_code1::TEXT
+        FROM odg_wms_trans_detail
+        WHERE wh_code = odg_wh_code
+        group by item_code, item_name,unit_code,wh_code,shelf_code,shelf_code1;
+        
+    ELSIF odg_shelf_code != '' AND odg_shelf_code1 = '' THEN
+        RETURN QUERY
+        SELECT item_code::TEXT, item_name::TEXT,
+               SUM(CASE WHEN calc_flag = -1 THEN -1 * qty ELSE qty END)::NUMERIC,
+               unit_code::TEXT, wh_code::TEXT, shelf_code::TEXT, shelf_code1::TEXT
+        FROM odg_wms_trans_detail
+        WHERE wh_code = odg_wh_code AND shelf_code = odg_shelf_code
+    group by item_code, item_name,unit_code,wh_code,shelf_code,shelf_code1;
+        
+    ELSE
+        RETURN QUERY
+        SELECT item_code::TEXT, item_name::TEXT,
+               SUM(CASE WHEN calc_flag = -1 THEN -1 * qty ELSE qty END)::NUMERIC,
+               unit_code::TEXT, wh_code::TEXT, shelf_code::TEXT, shelf_code1::TEXT
+        FROM odg_wms_trans_detail
+        WHERE wh_code = odg_wh_code AND shelf_code = odg_shelf_code AND shelf_code1 = odg_shelf_code1
+group by item_code, item_name,unit_code,wh_code,shelf_code,shelf_code1;
+    END IF;
+END;
+$BODY$;
+
+ALTER FUNCTION public.odg_wms_location_balance(text, text, text)
+    OWNER TO postgres;
+
+
+
+
+CREATE OR REPLACE FUNCTION public.odg_wms_stockbalance_now(
+	in_item_code text)
+    RETURNS TABLE(ic_code text, ic_name text, balance_qty numeric, ic_unit_code text, ic_wh_code text, ic_sh_code text, ic_sh_cod1 text) 
+    LANGUAGE 'plpgsql'
+    COST 100
+    VOLATILE PARALLEL UNSAFE
+    ROWS 1000
+
+AS $BODY$
+BEGIN
+    RETURN QUERY
+    SELECT 
+        item_code::TEXT,  -- แปลงเป็น TEXT หาก `item_code` ไม่ได้เป็น TEXT
+        item_name::TEXT,  -- แปลงเป็น TEXT
+        SUM(CASE WHEN calc_flag = -1 THEN -1 * qty ELSE qty END)::NUMERIC,  -- แปลงเป็น NUMERIC
+        unit_code::TEXT,  -- แปลงเป็น TEXT
+        wh_code::TEXT,    -- แปลงเป็น TEXT
+        shelf_code::TEXT, -- แปลงเป็น TEXT
+        shelf_code1::TEXT -- แปลงเป็น TEXT
+    FROM odg_wms_trans_detail
+    WHERE item_code = in_item_code
+    GROUP BY item_code, item_name, unit_code, wh_code, shelf_code, shelf_code1;
+END;
+$BODY$;
+
+ALTER FUNCTION public.odg_wms_stockbalance_now(text)
+    OWNER TO postgres;
+
+
+CREATE TABLE IF NOT EXISTS public.odg_route_plan
+(
+	roworder serial PRIMARY KEY,
+    doc_no character varying COLLATE pg_catalog."default",
+    doc_date date,
+    sale_code character varying COLLATE pg_catalog."default",
+    approve_status smallint DEFAULT 0,
+    approve_date timestamp without time zone,
+    approve_user character varying COLLATE pg_catalog."default",
+	estimate_start timestamp without time zone,
+	 estimate_finish timestamp without time zone,
+    start_plan timestamp without time zone,
+    finish_plan timestamp without time zone,
+    creator_code character varying COLLATE pg_catalog."default",
+    area_code character varying COLLATE pg_catalog."default",
+    logistic_area character varying COLLATE pg_catalog."default",
+    car character varying COLLATE pg_catalog."default",
+    driver character varying COLLATE pg_catalog."default",
+	status smallint DEFAULT 0,
+    created_date_time_now timestamp without time zone DEFAULT now()
+)
+CREATE TABLE IF NOT EXISTS public.odg_route_plan_detail
+(
+	roworder serial PRIMARY KEY,
+    doc_no character varying  ,
+    doc_date date,
+    cust_code character varying  ,
+    sale_code character varying ,
+    latlng character varying ,
+    area_code character varying ,
+    logistic_area character varying,
+    psi smallint  DEFAULT 0,
+    crm smallint  DEFAULT 0,
+    checkin_time timestamp without time zone,
+    checkout_time timestamp without time zone,
+	status smallint DEFAULT 0,
+	created_date_time_now timestamp without time zone DEFAULT now()
+)
