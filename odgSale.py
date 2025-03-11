@@ -341,11 +341,12 @@ def trackinglist(id):
 @app.route('/allproduct')
 def allproduct():
     with getcursor() as cur:
-        cur.execute("""select a.code,a.name_1,unit_cost, COALESCE(b.barcode,'') as barcode,COALESCE(group_main,'') as group_main,
-                    COALESCE(c.name_1,'') as main_name,COALESCE(group_sub,'') as group_sub,COALESCE(d.name_1,'') as sub_name,
-                    COALESCE(group_sub2,'') as group_sub2,COALESCE(e.name_1,'') as sub_name_2,COALESCE(item_brand,'') as item_brand,
-                    COALESCE(average_cost::text,'0') as average_cost,COALESCE(item_category,'') as item_category,
-                    COALESCE(f.name_1,'') as cat_name,COALESCE(item_pattern,'') as item_pattern ,COALESCE(g.name_1,'') as pattern_name
+        cur.execute("""select a.code,COALESCE(a.name_1,'') as name_1,COALESCE(unit_cost,'') as unit_cost, COALESCE(b.barcode,'') as barcode,
+                    COALESCE(group_main,'') as group_main,COALESCE(c.name_1,'') as main_name,COALESCE(group_sub,'') as group_sub,
+                    COALESCE(d.name_1,'') as sub_name,COALESCE(group_sub2,'') as group_sub2,
+                    COALESCE(e.name_1,'') as sub_name_2,COALESCE(item_brand,'') as item_brand,COALESCE(average_cost::text,'0') as average_cost,
+                    COALESCE(item_category,'') as item_category,COALESCE(f.name_1,'') as cat_name,COALESCE(item_pattern,'') as item_pattern ,
+                    COALESCE(g.name_1,'') as pattern_name
                     from ic_inventory  a
                     left join ic_inventory_barcode b on b.ic_code=a.code
                     left join ic_group c on c.code=a.group_main
@@ -373,11 +374,13 @@ def getallproduct(id):
 @app.route('/stock_detail/<id>')
 def stock_detail(id):
     with getcursor() as cur:
-        cur.execute("""select a.ic_code,a.ic_name,b.name_1 as wh,c.name_1 as sh,balance_qty::int as qty,ic_unit_code from \
-    sml_ic_function_stock_balance_warehouse_location('2099-12-31',%s, '', '') a \
-    left join ic_warehouse b on a.warehouse=b.code left join public.ic_shelf c on c.code=a.location and c.whcode=a.warehouse where balance_qty>0"""
+        cur.execute("""select a.ic_code,a.ic_name,b.name_1 as wh,c.name_1 as sh,balance_qty::int as qty,ic_unit_code from 
+                        sml_ic_function_stock_balance_warehouse_location('2099-12-31',%s, '', '') a 
+                        left join ic_warehouse b on a.warehouse=b.code left join public.ic_shelf c 
+                    on c.code=a.location and c.whcode=a.warehouse where balance_qty>0"""
                     ,(id,))
         listitem = cur.fetchall()
+        print(listitem)
     return jsonify(listitem)
 
 
@@ -445,7 +448,7 @@ def customerlist():
             cur.execute("""
                         select a.code as cust_code,a.name_1 as cust_name,address
                         ,COALESCE(f.name_1,'')||'-'||COALESCE(e.name_1,'')||'-'||COALESCE(d.name_1,'')as adress1,COALESCE(telephone) as telephone
-                        ,area_code, logistic_area,h.name_1 as group_main_name,i.name_1 as group_sub_name,c.credit_status 
+                        ,area_code, logistic_area,h.name_1 as group_main_name,i.name_1 as group_sub_name,c.credit_status ,latitude||','||longitude as latlng
                         from ar_customer a
                         left join ar_customer_detail c on a.code=c.ar_code
                         left join erp_province d on d.code=a.province
@@ -460,7 +463,8 @@ def customerlist():
             cur.execute("""
                         select a.code as cust_code,a.name_1 as cust_name,address
                         ,COALESCE(f.name_1,'')||'-'||COALESCE(e.name_1,'')||'-'||COALESCE(d.name_1,'')as adress1,COALESCE(telephone) as telephone
-                        ,h.name_1 as group_main_name,i.name_1 as group_sub_name,c.credit_status from ar_customer a
+                      ,area_code, logistic_area,h.name_1 as group_main_name,i.name_1 as group_sub_name,c.credit_status ,latitude||','||longitude as latlng
+                         from ar_customer a
                         left join ar_customer_detail c on a.code=c.ar_code
                         left join erp_province d on d.code=a.province
                         left join erp_amper e on e.code=a.amper and e.province=a.province

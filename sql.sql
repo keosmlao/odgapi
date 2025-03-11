@@ -118,30 +118,20 @@ CREATE TABLE IF NOT EXISTS time_table
 )
 
 
-CREATE TABLE IF NOT EXISTS odg_pomotion_colection
+CREATE TABLE IF NOT EXISTS odg_trip_employee
 (
     roworder serial PRIMARY KEY,
-	pro_code character varying,
-	pro_name character varying,
-	item_code character varying,
-	item_main character varying,
-	qty numeric,
-	free_ic_code character varying,
-	free_ic_unit_code character varying,
-	free_qty numeric,
-	from_date date,
-	to_date date,
+	code character varying,
+	name_1 character varying,
 	status smallint
 )
 
 
-CREATE TABLE IF NOT EXISTS odg_pomotion_colection_point
+CREATE TABLE IF NOT EXISTS odg_trip_manager
 (
     roworder serial PRIMARY KEY,
-	pro_code character varying,
-	pro_name character varying,
-	from_date date,
-	to_date date,
+	code character varying,
+	name_1 character varying
 	status smallint
 )
 
@@ -281,7 +271,7 @@ CREATE TABLE IF NOT EXISTS vansale_route_plan
 	logistic_area character varying,
 	status smallint DEFAULT 0,
 	created_date_time_now timestamp without time zone DEFAULT now()
-)
+);
 
 CREATE TABLE IF NOT EXISTS vansale_route_plan_detail
 (
@@ -293,7 +283,7 @@ CREATE TABLE IF NOT EXISTS vansale_route_plan_detail
 	checkin timestamp without time zone,
 	latlng character varying,
 	status smallint DEFAULT 0,
-)
+);
 
 CREATE TABLE IF NOT EXISTS tb_bu
 (
@@ -302,7 +292,7 @@ CREATE TABLE IF NOT EXISTS tb_bu
 	name_1 character varying,
 	status smallint DEFAULT 0,
 	created_date_time_now timestamp without time zone DEFAULT now()
-)
+);
 
 
 CREATE TABLE IF NOT EXISTS odg_service_install
@@ -600,4 +590,166 @@ CREATE TABLE IF NOT EXISTS public.odg_route_plan_detail
     checkout_time timestamp without time zone,
 	status smallint DEFAULT 0,
 	created_date_time_now timestamp without time zone DEFAULT now()
+)
+
+
+
+
+
+CREATE TABLE IF NOT EXISTS odg_vansale_car
+(
+    roworder serial PRIMARY KEY,
+	code character varying,
+	name_1 character varying,
+	status smallint
+)
+SELECT code, name_1 FROM public.odg_vansale_car
+CREATE TABLE IF NOT EXISTS tb_type
+(
+    roworder serial PRIMARY KEY,
+	code character varying,
+	name_1 character varying,
+	status smallint
+)
+
+
+
+CREATE TABLE IF NOT EXISTS tb_lekout
+(
+    roworder serial PRIMARY KEY,
+	code character varying,
+	date_out date,
+	type_id  character varying,
+	status smallint DEFAULT 0,
+	created_date_time_now timestamp without time zone DEFAULT now()
+)
+
+CREATE TABLE IF NOT EXISTS tb_quota
+(
+    roworder serial PRIMARY KEY,
+	digit character varying,
+	amount numeric,
+	lek character varying,
+	lekoukout_id character varying,
+	status smallint DEFAULT 0,
+	created_date_time_now timestamp without time zone DEFAULT now()
+)
+
+
+CREATE TABLE IF NOT EXISTS odg_lao_cost
+(
+    roworder serial PRIMARY KEY,
+	ic_code character varying,
+	unit_code character varying,
+	cost character varying,
+	start_date date,
+	to_date date,
+	status smallint DEFAULT 0,
+	created_date_time_now timestamp without time zone DEFAULT now()
+)
+
+
+
+CREATE TABLE IF NOT EXISTS odg_trip_schedule
+(
+    roworder serial PRIMARY KEY,
+	code character varying,
+	name_1 character varying,
+	status smallint DEFAULT 0,
+	created_date_time_now timestamp without time zone DEFAULT now()
+)
+
+
+CREATE TABLE IF NOT EXISTS public.odg_trip_trans
+(
+    roworder serial PRIMARY KEY,
+    s_id character varying ,
+    date_register date,
+	status smallint DEFAULT 0,
+	created_date_time_now timestamp without time zone DEFAULT now()
+)
+
+CREATE TABLE IF NOT EXISTS odg_trip_car
+(
+    roworder serial PRIMARY KEY,
+	code character varying,
+	name_1 character varying,
+	status smallint DEFAULT 0,
+	created_date_time_now timestamp without time zone DEFAULT now()
+)
+
+    {
+        "BU": "11",
+        "AREA": "11",
+        "LOGISIC": "1101",
+		"list": [
+    {
+        "01": "14760000",
+        "02": "15210000.00",
+        "03": "18000000",
+        "04": "13050000.00",
+        "05": "15480000",
+        "06": "13680000",
+        "07": "12960000",
+        "08": "14850000.00",
+        "09": "12420000.0",
+        "10": "13860000.0",
+        "11": "17280000",
+        "12": "18450000.00",
+        "bu": "11",
+        "department_code": "2011",
+        "name_1": "target",
+        "rrow": 1,
+        "total_target_amountl": "180000000.00"
+    },
+    {
+        "01": "11237788.00",
+        "02": "3205600.00",
+        "03": "0",
+        "04": "0",
+        "05": "0",
+        "06": "0",
+        "07": "0",
+        "08": "0",
+        "09": "0",
+        "10": "0",
+        "11": "0",
+        "12": "0",
+        "bu": "11",
+        "department_code": "2011",
+        "name_1": "sale_amount",
+        "rrow": 2,
+        "total_target_amountl": "14443388.00"
+    }
+]
+    }
+
+CREATE TABLE IF NOT EXISTS odg_event
+(
+	roworder serial PRIMARY KEY,
+	code character varying,
+	name_1 character varying,
+	destcription character varying,
+	start_date date,
+	end_date date,
+	status smallint DEFAULT 0,
+	created_date_time_now timestamp without time zone DEFAULT now()
+)
+
+
+CREATE TABLE IF NOT EXISTS public.odg_target_ach_est
+(
+    roworder serial PRIMARY KEY,
+    month_year character varying COLLATE pg_catalog."default",
+    area_code character varying COLLATE pg_catalog."default",
+    logistic_area character varying COLLATE pg_catalog."default",
+    department_code character varying COLLATE pg_catalog."default",
+    ach_est numeric,
+    remark character varying COLLATE pg_catalog."default",
+    sub_area character varying COLLATE pg_catalog."default",
+    month_part character varying COLLATE pg_catalog."default",
+    year_part character varying COLLATE pg_catalog."default",
+    bu character varying COLLATE pg_catalog."default",
+	doc_date  timestamp without time zone DEFAULT now() ,
+	status smallint DEFAULT 0
 )

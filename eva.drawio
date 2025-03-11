@@ -1,0 +1,175 @@
+<mxfile host="65bd71144e">
+    <diagram id="rT9yp_VSu1aGXTa9tuET" name="Page-1">
+        <mxGraphModel dx="824" dy="480" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="2" value="" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shadow=0;dashed=0;strokeWidth=1;shape=mxgraph.android.phone2;strokeColor=#c0c0c0;" parent="1" vertex="1">
+                    <mxGeometry x="120" y="100" width="200" height="390" as="geometry"/>
+                </mxCell>
+                <mxCell id="11" value="210" style="ellipse;whiteSpace=wrap;html=1;fontSize=28;" vertex="1" parent="1">
+                    <mxGeometry x="180.5" y="150" width="80" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="12" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=28;" vertex="1" parent="1">
+                    <mxGeometry x="135.5" y="240" width="80" height="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="13" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=28;" vertex="1" parent="1">
+                    <mxGeometry x="225.5" y="240" width="80" height="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="14" value="ພງທັງໝົດ" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=9;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="145.5" y="259" width="60" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="15" value="250" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=15;fontFamily=Noto Sans Lao;" vertex="1" parent="1">
+                    <mxGeometry x="150.5" y="240" width="50" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="16" value="40" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=15;fontFamily=Noto Sans Lao;" vertex="1" parent="1">
+                    <mxGeometry x="245.5" y="240" width="40" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="17" value="ພງບໍລົງທະບຽນ" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=9;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="230.5" y="260" width="70" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="24" value="ໜ້າແລກ HR /HR DIRECTOR" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=15;fontFamily=Noto Sans Lao;" vertex="1" parent="1">
+                    <mxGeometry x="115" y="60" width="200" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="25" value="" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;fontSize=15;" vertex="1" parent="1">
+                    <mxGeometry x="135.5" y="300" width="164.5" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="27" value="ລົດຄັນທີ 1" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=6;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="130.5" y="300" width="50" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="28" value="50" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=11;fontFamily=Noto Sans Lao;labelBackgroundColor=default;" vertex="1" parent="1">
+                    <mxGeometry x="170.5" y="298" width="40" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="29" value="50" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=11;fontFamily=Noto Sans Lao;labelBackgroundColor=default;" vertex="1" parent="1">
+                    <mxGeometry x="205.5" y="298" width="40" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="30" value="0" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=11;fontFamily=Noto Sans Lao;labelBackgroundColor=default;" vertex="1" parent="1">
+                    <mxGeometry x="250.5" y="298" width="30" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="31" value="ທັງໝົດ" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=6;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="171.5" y="293" width="40" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="32" value="ຂື້ນລົດແລ້ວ" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=6;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="200.5" y="293" width="50" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="33" value="ບໍທັນຂື້ນລົດ" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=6;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="240.5" y="293" width="50" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="44" value="" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;fontSize=15;" vertex="1" parent="1">
+                    <mxGeometry x="136" y="323" width="164.5" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="45" value="ລົດຄັນທີ 2" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=6;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="131" y="323" width="50" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="46" value="50" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=11;fontFamily=Noto Sans Lao;labelBackgroundColor=default;" vertex="1" parent="1">
+                    <mxGeometry x="171" y="321" width="40" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="47" value="50" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=11;fontFamily=Noto Sans Lao;labelBackgroundColor=default;" vertex="1" parent="1">
+                    <mxGeometry x="206" y="321" width="40" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="48" value="0" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=11;fontFamily=Noto Sans Lao;labelBackgroundColor=default;" vertex="1" parent="1">
+                    <mxGeometry x="251" y="321" width="30" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="49" value="ທັງໝົດ" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=6;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="172" y="316" width="40" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="50" value="ຂື້ນລົດແລ້ວ" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=6;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="201" y="316" width="50" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="51" value="ບໍທັນຂື້ນລົດ" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=6;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="241" y="316" width="50" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="52" value="" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;fontSize=15;" vertex="1" parent="1">
+                    <mxGeometry x="136" y="346" width="164.5" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="53" value="ລົດຄັນທີ 3" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=6;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="131" y="346" width="50" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="54" value="50" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=11;fontFamily=Noto Sans Lao;labelBackgroundColor=default;" vertex="1" parent="1">
+                    <mxGeometry x="171" y="344" width="40" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="55" value="50" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=11;fontFamily=Noto Sans Lao;labelBackgroundColor=default;" vertex="1" parent="1">
+                    <mxGeometry x="206" y="344" width="40" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="56" value="0" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=11;fontFamily=Noto Sans Lao;labelBackgroundColor=default;" vertex="1" parent="1">
+                    <mxGeometry x="251" y="344" width="30" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="57" value="ທັງໝົດ" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=6;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="172" y="339" width="40" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="58" value="ຂື້ນລົດແລ້ວ" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=6;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="201" y="339" width="50" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="59" value="ບໍທັນຂື້ນລົດ" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=6;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="241" y="339" width="50" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="60" value="" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;fontSize=15;" vertex="1" parent="1">
+                    <mxGeometry x="136" y="368" width="164.5" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="61" value="ລົດຄັນທີ 4" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=6;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="131" y="368" width="50" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="62" value="50" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=11;fontFamily=Noto Sans Lao;labelBackgroundColor=default;" vertex="1" parent="1">
+                    <mxGeometry x="171" y="366" width="40" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="63" value="50" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=11;fontFamily=Noto Sans Lao;labelBackgroundColor=default;" vertex="1" parent="1">
+                    <mxGeometry x="206" y="366" width="40" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="64" value="0" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=11;fontFamily=Noto Sans Lao;labelBackgroundColor=default;" vertex="1" parent="1">
+                    <mxGeometry x="251" y="366" width="30" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="65" value="ທັງໝົດ" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=6;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="172" y="361" width="40" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="66" value="ຂື້ນລົດແລ້ວ" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=6;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="201" y="361" width="50" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="67" value="ບໍທັນຂື້ນລົດ" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=6;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="241" y="361" width="50" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="68" value="" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;fontSize=15;" vertex="1" parent="1">
+                    <mxGeometry x="135.25" y="390" width="164.5" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="69" value="ລົດຄັນທີ 5" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=6;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="130.25" y="390" width="50" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="70" value="50" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=11;fontFamily=Noto Sans Lao;labelBackgroundColor=default;" vertex="1" parent="1">
+                    <mxGeometry x="170.25" y="388" width="40" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="71" value="50" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=11;fontFamily=Noto Sans Lao;labelBackgroundColor=default;" vertex="1" parent="1">
+                    <mxGeometry x="205.25" y="388" width="40" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="72" value="0" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=11;fontFamily=Noto Sans Lao;labelBackgroundColor=default;" vertex="1" parent="1">
+                    <mxGeometry x="250.25" y="388" width="30" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="73" value="" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shadow=0;dashed=0;strokeWidth=1;shape=mxgraph.android.phone2;strokeColor=#c0c0c0;" vertex="1" parent="1">
+                    <mxGeometry x="365" y="100" width="200" height="390" as="geometry"/>
+                </mxCell>
+                <mxCell id="74" value="50" style="ellipse;whiteSpace=wrap;html=1;fontSize=28;" vertex="1" parent="1">
+                    <mxGeometry x="425.5" y="150" width="80" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="75" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=28;" vertex="1" parent="1">
+                    <mxGeometry x="380.5" y="240" width="80" height="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="76" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=28;" vertex="1" parent="1">
+                    <mxGeometry x="470.5" y="240" width="80" height="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="77" value="ພງທັງໝົດ" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=9;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="390.5" y="259" width="60" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="78" value="49" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=15;fontFamily=Noto Sans Lao;" vertex="1" parent="1">
+                    <mxGeometry x="400.5" y="240" width="40" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="79" value="1" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=15;fontFamily=Noto Sans Lao;" vertex="1" parent="1">
+                    <mxGeometry x="495.5" y="240" width="30" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="80" value="ພງບໍລົງທະບຽນ" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=9;fontFamily=Noto Sans Lao;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DNoto%2BSans%2BLao;" vertex="1" parent="1">
+                    <mxGeometry x="475.5" y="260" width="70" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="81" value="ໜ້າແລກ HR /HR DIRECTOR" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=15;fontFamily=Noto Sans Lao;" vertex="1" parent="1">
+                    <mxGeometry x="360" y="60" width="200" height="30" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

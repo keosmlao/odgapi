@@ -16,6 +16,10 @@ from  odgSale import *
 from  odgSaleDetail import *
 from  odservice_installation import *
 from  odgvansale import *
+from  odg_trip import *
+from  odgevent import *
+
+from  saledeshboard import *
 
 if __name__ == "__main__":
     app.run(debug=True,host='0.0.0.0')

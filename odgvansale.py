@@ -1,4 +1,5 @@
-from flask import Flask,render_template,jsonify
+import os
+from flask import Flask,render_template,jsonify, send_from_directory
 from app import app
 from dbconn import *
 from datetime import datetime
@@ -7,7 +8,12 @@ import firebase_admin
 from firebase_admin import credentials, messaging
 
 from dbconods import *
+# Set the UPLOAD_FOLDER configuration variable
+UPLOAD_FOLDER = 'uploads/'  # Or any path you want
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
+# Ensure the folder exists
+os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 @app.route('/vansaleLogin', methods=['POST'])
 def vansaleLogin():
     body = request.get_json()
@@ -27,6 +33,7 @@ def vansaleLogin():
 @app.route('/updatetokendapp', methods=['POST'])
 def updatetokendapp():
     body = request.get_json()
+    print(body)
     with getcursorods() as cur:
         cur.execute("""update erp_user set address=%s where code=%s""",
                         (body['tokend'],body['usercode']))
@@ -38,15 +45,16 @@ def updatetokendapp():
 def listrequestVansale(id):
     with getcursor() as cur:
         cur.execute("""select doc_no,to_char(doc_date,'dd-MM-yyyy') as doc_date,remark,doc_time,doc_format_code,
-                    wh_from,location_from,wh_to,location_to,creator_code,doc_success
-                        from ic_trans where trans_flag='124' and wh_to=%s limit 10""",(id,))
+                    wh_from,location_from,wh_to,location_to,creator_code,
+                    case when approve_status=0 then'ລໍຖ້າອະນຸມັດ' else case when doc_success=0 then 'ລໍຖ້າເບີກຈ່າຍ' else 'ເບີກຈ່າຍສຳເລັດ' end end as doc_status
+                    from ic_trans where trans_flag='124' and wh_to=%s""",(id,))
         listitem = cur.fetchall()
         print(listitem)
     return jsonify({'list':listitem})
 @app.route('/listrequestVansaledetail/<id>')
 def listrequestVansaledetail(id):
     with getcursor() as cur:
-        cur.execute("""select item_code,item_name,qty,unit_code from ic_trans_detail where doc_no=%s""",(id,))
+        cur.execute("""select item_code,item_name,qty,unit_code,roworder,doc_no,doc_date from ic_trans_detail where doc_no=%s""",(id,))
         listitem = cur.fetchall()
         print(listitem)
     return jsonify({'list':listitem})
@@ -128,7 +136,8 @@ def listvanrouteplan():
                         COALESCE(to_char(finish_plan,'dd-MM-yyyy HH:MI'),'') as finish_plan
                         ,creator_code, a.area_code,b.name_1 as area_name, logistic_area,c.name_1 as logistic_name,COALESCE(e.name_1,'') as car_name,COALESCE(f.name_1,'') as driver_name,
                         (select count(doc_no) from vansale_route_plan_detail where doc_no=a.doc_no) as cust_count,
-                        case when start_plan isnull and finish_plan isnull then 'ລໍຖ້າດຳເນີນຕາມແຜນ' when start_plan notnull and finish_plan isnull then
+                        case when approve_status=0 then 'ແຜນຍັງບໍ່ໃດ້ອະນຸມັດ' when
+                        start_plan isnull and finish_plan isnull then 'ລໍຖ້າດຳເນີນຕາມແຜນ' when start_plan notnull and finish_plan isnull then
                         'ດຳເນີນຕາມແຜນ' else 'ແຜນສຳເລັດ' end as plan_status
                         FROM vansale_route_plan a
                         left join ar_sale_area b on b.code=a.area_code
@@ -168,23 +177,17 @@ def listvanrouteplanDetail(id):
 def start_plan():
     body = request.get_json()
     with getcursor() as cur:
-        cur.execute("UPDATE vansale_route_plan SET start_plan=%s,car=%s,driver=%s WHERE doc_no=%s",(body['plan_start'],body['car'],body['driver'],body['doc_no']))
+        cur.execute("UPDATE vansale_route_plan SET start_plan=%s,car=%s,driver=%s,kip_for_charge=%s, baht_for_charge=%s WHERE doc_no=%s",
+                    (body['plan_start'],body['car'],body['driver'],body['kip_amount'],body['baht_amounnt'],body['doc_no']))
     return  jsonify({'status':'complete'})
 
 @app.route('/finish_plan', methods=['POST'])
 def finish_plan():
     body = request.get_json()
     with getcursor() as cur:
-        cur.execute("""select sum(case when b.doc_no isnull then 1 else 0 end) as still from ic_trans a
-                        left join odg_vansale_dispatch b on b.doc_no=a.doc_no
-                        where doc_ref=%s""",(body['route_id'],))
-        data = cur.fetchone()
-        if data['still']==0:
-            cur.execute("UPDATE vansale_route_plan SET finish_plan=%s WHERE finish_plan isnull and sale_code=%s and doc_no=%s",(body['fishis_plan'],body['sale_code'],body['route_id']))
-            return  jsonify({'status':'complete'})
-        else:
-            return  jsonify({'status':'stilbill'})
-
+        cur.execute("UPDATE vansale_route_plan SET finish_plan=%s,return_charge_kip=%s, return_charge_baht=%s, sale_amount_kip=%s, sale_amount_baht=%s   WHERE  sale_code=%s and doc_no=%s",
+                        (body['fishis_plan'],body['return_chage_kip'],body['return_chage_baht'],body['sale_kip'],body['sale_baht'],body['sale_code'],body['route_id']))
+        return  jsonify({'status':'complete'})
 @app.route('/saverouteplanvansale', methods=['POST'])
 def saverouteplanvansale():
     body = request.get_json()
@@ -208,6 +211,16 @@ def saverouteplanvansale():
                         ,(doc_no,body['doc_date'],item['cust_code'],body['sale_code'],body['area_code'],body['logistic_area']))
     return  jsonify({'status':'complete'})
 
+@app.route('/addcusttoroutplan', methods=['POST'])
+def addcusttoroutplan():
+    body = request.get_json()
+    print(body)
+    with getcursor() as cur:
+       cur.execute("insert into vansale_route_plan_detail (doc_no, doc_date, cust_code, sale_code, area_code, logistic_area,latlng)values(%s,%s,%s,%s,%s,%s,%s)"
+                   ,(body['doc_no'],datetime.strptime(body['doc_date'], "%d-%m-%Y").strftime("%Y-%m-%d") ,body['cust_code'],body['sale_code'],body['area_code'],body['logistic_area'],body['latlng']))
+    return  jsonify({'status':'complete'})
+
+
 
 @app.route('/delete_route_plan/<id>')
 def delete_route_plan(id):
@@ -216,6 +229,11 @@ def delete_route_plan(id):
         cur.execute("delete from  vansale_route_plan_detail where doc_no=%s",(id,))
     return  jsonify({'status':'complete'})
 
+@app.route('/delete_cust_route_plan/<id>')
+def delete_cust_route_plan(id):
+    with getcursor() as cur:
+        cur.execute("delete from  vansale_route_plan_detail where cust_code=%s",(id,))
+    return  jsonify({'status':'complete'})
 
 @app.route('/listcustomerinnroute', methods=['POST'])
 def listcustomerinnroute():
@@ -226,7 +244,7 @@ def listcustomerinnroute():
                         trim(coalesce( h.name_1,' ')||'-'||coalesce(g.name_1,' ')||'-'||coalesce(f.name_1,' ')) as address_2 ,
                         trim(to_char((select total_amount from ic_trans where cust_code=a.cust_code and trans_flag=44 and last_status=0 order by roworder limit 1),'999G999G999G999D99')) as total_amount,
                         trim(to_char((select total_amount from cb_trans where ap_ar_code=a.cust_code and trans_flag in(44,239) order by roworder limit 1),'999G999G999G999D99')) as payment,
-                        group_main,group_sub_1,pic1
+                        group_main,group_sub_1,pic1,(select count(doc_no) from ic_trans where trans_flag=44 and doc_ref=a.doc_no and cust_code=a.cust_code) as billcount
                         FROM vansale_route_plan_detail a
                         left join ar_customer b on b.code=a.cust_code
                         left join ar_customer_detail c on c.ar_code=a.cust_code
@@ -236,7 +254,7 @@ def listcustomerinnroute():
                         left join erp_amper g on g.code=b.amper and g.province=b.province
                         left join erp_tambon h on h.code=b.amper and h.province=b.province and h.code=b.tambon
                         left join vansale_route_plan i on i.doc_no=a.doc_no
-                        where a.sale_code=%s and a.doc_no=%s""",(body['sale_code'],body['route_id'],))
+                        where a.sale_code=%s and a.doc_no=%s order by  a.doc_date DESC""",(body['sale_code'],body['route_id'],))
         listitem = cur.fetchall()
         print(listitem)
     return jsonify({'list':listitem})
@@ -258,17 +276,16 @@ def listorderincust():
     print(body)
     with getcursor() as cur:
         cur.execute("""
-                    select to_char(a.doc_date,'dd-MM-YYYY') as doc_date,a.doc_no,total_amount,(select count(item_code ) from ic_trans_detail where doc_no=a.doc_no) as count_item,
+                    select to_char(a.doc_date,'dd-MM-YYYY') as doc_date,a.doc_no,doc_ref,total_amount,(select count(item_code ) from ic_trans_detail where doc_no=a.doc_no) as count_item,
                     case when trans_flag=34 then 'ລໍຖ້າກວດສອບ' 
                     when sign isnull then 'ເບີກຈ່າຍຂອງໃດ້' else 'ສຳເລັດ' end as status,(select json_agg(row) from ( 
                     SELECT  item_code,item_name,qty,unit_code,remark FROM ic_trans_detail where doc_no=a.doc_no order by roworder ASC) 
                     row) as list,sign
                     from ic_trans a 
                     left join odg_vansale_dispatch b on b.doc_no=a.doc_no
-                    where a.sale_code='22020' limit 20
-                    """)
+                    where a.sale_code=%s  AND (%s = '' OR a.cust_code = %s) and doc_format_code='CAV' order by a.doc_no DESC""",
+                    (body['sale_code'],body['cust_code'],body['cust_code']))
         listitem = cur.fetchall()
-        print(listitem)
     return jsonify({'list':listitem})
 
 
@@ -301,9 +318,8 @@ def listbillforchecktransfer():
                             left join ar_customer b on b.code=a.cust_code
                             left join erp_user c on c.code=a.sale_code
                             left join  odg_vansale_bank_transection d on d.doc_no=a.doc_no
-                            where a.doc_format_code='CAV' and a.trans_flag='34'""")
+                            where a.doc_format_code='CAV' and a.trans_flag='34' order by doc_date DESC""")
         listitem = cur.fetchall()
-        print(listitem)
     return jsonify({'list':listitem})
 
 
@@ -330,17 +346,19 @@ def totalsalevansale(id):
 select trim(to_char(coalesce((select sum(total_amount) from ic_trans where doc_no in (select doc_no from odg_vansale_dispatch) and 
 doc_date=current_date and sale_code=%s),'0'),'999G999G999G999D99')) as sale_day,
 trim(to_char(coalesce((select sum(total_amount) from ic_trans where doc_no in (select doc_no from odg_vansale_dispatch) and to_char(doc_date,'yyyy-MM')=to_char(current_date,'yyyy-mm')
-and sale_code='22020'),'0'),'999G999G999G999D99')) as sale_month
+and sale_code=%s),'0'),'999G999G999G999D99')) as sale_month
 ) as z""",(id,id))
         data = cur.fetchone()
         print(data)
     return jsonify(data)
 
+
+
+
 @app.route('/savevansale', methods=['POST'])
 # @app.post("/savevansale", methods=['POST'])
 def savevansale():
     body = request.get_json()
-    print(body)
     doc_no =getVansaleDocno('CAV')
     with getcursor() as cur:
         cur.execute("select address FROM erp_user where  side='600' and (address notnull or address !='')")
@@ -372,14 +390,110 @@ def savevansale():
         datatotrand = (doc_date, doc_no,body['cust_code'],body['total_amount'], body['total_amount'],doc_time,'CAV',body['sale_code'], body['total_amount'],body['total_amount'],'1',body['sale_code'],
                        body['side_code'],body['department_code'],body['route_id'])
         cur.execute(sql, datatotrand)
+        cur.execute("select address FROM erp_user where  side='600' and address notnull and address !=''")
+        message_ = cur.fetchall()
+        if item in message_:
+            print(item['address'])
+            send_push_notification_to_device(item['address'], "ກວດສອບບິນໂອນ", "ມີບິນໂອນຂໍກວດສອບ")
 
-        # cur.execute("select address FROM erp_user where  side='600'")
+    return body,200
+
+@app.route('/savevansaleKip', methods=['POST'])
+# @app.post("/savevansale", methods=['POST'])
+def savevansaleKip():
+    body = request.get_json()
+    # doc_no =getVansaleDocno('CAV')
+    with getcursor() as cur:
+        # cur.execute("select address FROM erp_user where  side='600' and (address notnull or address !='')")
+        # message_ = cur.fetchall()
+        # for item in message_:
+        #     print(item['address'])
+        #     if item['address'] !='':
+        #         send_push_notification_to_device(item['address'], "ກວດສອບບິນໂອນ", "ມີບິນໂອນຂໍກວດສອບ")
+        dateTimeObj = datetime.now()
+        doc_date = dateTimeObj.strftime("%Y-%m-%d")
+        doc_time = dateTimeObj.strftime("%H:%M")
+        # cur.execute("""INSERT INTO odg_vansale_bank_transection(doc_no, doc_date, bank_account, total_amount, pic,cust_code,tokend_fcm)
+        #            values(%s,%s,%s,%s,%s,%s,%s) """, 
+        #             (body['doc_no'] ,doc_date,body['bank_account'],body['total_amount'],body['payment_image'],body['cust_code'],body['tokend']))
+        # save to sml ic_trans_detail
+        for item in body['bill']:
+            sql_detail = """insert into ic_trans_detail( 
+            trans_type,trans_flag,doc_date,doc_no,cust_code,item_code,item_name,unit_code,qty,price,discount,
+            sum_amount,branch_code,wh_code,shelf_code,calc_flag,doc_time,inquiry_type,stand_value,divide_value,doc_date_calc,doc_time_calc,sum_of_cost,discount_amount,price_2,sum_amount_2,item_code_main,remark,doc_ref )
+            values(2,44,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,1,1,%s,%s,%s,%s,%s,%s,%s,%s,%s)"""
+            data_to_detail = (doc_date, body['doc_no'],body['cust_code'],item['item_code'], item['item_name'], item['unit_code'], item['qty'],
+                              item['price'], item['discount'],item['sum_amount'], '00',body['wh_code'], body['sh_code'],-1, doc_time,'1',doc_date,doc_time,
+                               item['average_cost'],item['discount_amount'],item['price'],item['sum_amount'],item['item_main_code'],item['product_type'],body['route_id'])
+            cur.execute(sql_detail, data_to_detail)
+            # save to sml ic_trans
+        sql = """insert into ic_trans(trans_type,trans_flag,doc_date,doc_no,vat_type,cust_code,branch_code,currency_code,total_value,total_amount,doc_time,doc_format_code,creator_code,total_amount_2,total_value_2,inquiry_type,
+        sale_code,side_code,department_code,doc_ref )
+        values(2,44,%s,%s,2,%s,'00','01',%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"""
+        datatotrand = (doc_date, body['doc_no'],body['cust_code'],body['total_amount'], body['total_amount'],doc_time,'CAV',body['sale_code'], body['total_amount'],body['total_amount'],'1',body['sale_code'],
+                       body['side_code'],body['department_code'],body['route_id'])
+        cur.execute(sql, datatotrand)
+        sql_h="""
+        insert into cb_trans(trans_type,trans_flag,doc_date,doc_no,total_amount,total_net_amount,tranfer_amount,total_amount_pay,ap_ar_code,pay_type,doc_format_code)
+        values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"""
+        cur.execute(sql_h, (2,44,doc_date,body['doc_no'],body["total_amount"],body["total_amount"],body["total_amount"],body["total_amount"],body["cust_code"],1,'CAV'))
+        cur.execute("""insert into cb_trans_detail(trans_type,trans_flag,doc_date,doc_no,trans_number,bank_code,bank_branch,amount,chq_due_date,doc_type,currency_code,sum_amount_2)
+                    values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                      (2,44,doc_date,body["doc_no"],"1010201","1010201",'BCEL01',body["total_amount_2"],doc_date,1,'01',body["total_amount"]))
+        # cur.execute("select address FROM erp_user where  side='600' and address notnull and address !=''")
         # message_ = cur.fetchall()
         # if item in message_:
         #     print(item['address'])
         #     send_push_notification_to_device(item['address'], "ກວດສອບບິນໂອນ", "ມີບິນໂອນຂໍກວດສອບ")
 
+
+
     return body,200
+
+@app.route('/savevansaleCash', methods=['POST'])
+def savevansaleCash():
+    body = request.get_json()
+    print(body)
+    # doc_no =getVansaleDocno('CAV')route_id
+    with getcursor() as cur:
+        dateTimeObj = datetime.now()
+        doc_date = dateTimeObj.strftime("%Y-%m-%d")
+        doc_time = dateTimeObj.strftime("%H:%M")
+        for item in body['bill']:
+            sql_detail = """insert into ic_trans_detail( 
+            trans_type,trans_flag,doc_date,doc_no,cust_code,item_code,item_name,unit_code,qty,price,discount,
+            sum_amount,branch_code,wh_code,shelf_code,calc_flag,doc_time,inquiry_type,stand_value,divide_value,doc_date_calc,doc_time_calc,sum_of_cost,discount_amount,price_2,sum_amount_2,item_code_main,remark,doc_ref )
+            values(2,44,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,1,1,%s,%s,%s,%s,%s,%s,%s,%s,%s)"""
+            data_to_detail = (doc_date, body['doc_no'],body['cust_code'],item['item_code'], item['item_name'], item['unit_code'], item['qty'],
+                              item['price'], item['discount'],item['sum_amount'], '00',body['wh_code'], body['sh_code'],-1, doc_time,'1',doc_date,doc_time,
+                               item['average_cost'],item['discount_amount'],item['price'],item['sum_amount'],item['item_main_code'],item['product_type'],body['route_id'])
+            cur.execute(sql_detail, data_to_detail)
+            # save to sml ic_trans
+        sql = """insert into ic_trans(trans_type,trans_flag,doc_date,doc_no,vat_type,cust_code,branch_code,currency_code,total_value,total_amount,doc_time,doc_format_code,creator_code,total_amount_2,total_value_2,inquiry_type,
+        sale_code,side_code,department_code,doc_ref )
+        values(2,44,%s,%s,2,%s,'00','01',%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"""
+        datatotrand = (doc_date, body['doc_no'],body['cust_code'],body['total_amount'], body['total_amount'],doc_time,'CAV',body['sale_code'], body['total_amount'],body['total_amount'],'1',body['sale_code'],
+                       body['side_code'],body['department_code'],body['route_id'])
+        cur.execute(sql, datatotrand)
+        if body['baht_amount'] !='0' and body['kip_amount'] =='0':
+            cur.execute("""
+            insert into cb_trans(trans_type,trans_flag,doc_date,doc_no,doc_ref,total_amount,total_net_amount,cash_amount,total_amount_pay,ap_ar_code,pay_type,doc_format_code)
+            values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""", (2,44,doc_date,body['doc_no'],body['route_id'],body["total_amount"],body["total_amount"],body["baht_amount"],body["total_amount"],body["cust_code"],19,'CAV'))
+        elif body['baht_amount'] =='0' and body['kip_amount'] !='0':
+            cur.execute("""
+            insert into cb_trans(trans_type,trans_flag,doc_date,doc_no,doc_ref,total_amount,total_net_amount,cash_amount,total_amount_pay,ap_ar_code,pay_type,doc_format_code,total_other_currency)
+            values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""", 
+            (2,44,doc_date,body['doc_no'],body['route_id'],body["total_amount"],body["total_amount"],body["baht_amount"],body["total_amount"],body["cust_code"],19,'CAV',body["kip_in_baht"]))
+            cur.execute("""insert into cb_trans_detail(trans_type,trans_flag,doc_date,doc_no,doc_ref,trans_number,bank_code,bank_branch,amount,chq_due_date,doc_type,currency_code,sum_amount)
+                        values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",(2,44,doc_date,body["doc_no"],body['route_id'],"02","",'',body["kip_amount"],doc_date,19,'02',body["kip_in_baht"]))
+        else:
+            cur.execute("""
+            insert into cb_trans(trans_type,trans_flag,doc_date,doc_no,doc_ref,total_amount,total_net_amount,cash_amount,total_amount_pay,ap_ar_code,pay_type,doc_format_code,total_other_currency)
+            values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""", (2,44,doc_date,body['doc_no'],body['route_id'],body["total_amount"],body["total_amount"],body["baht_amount"],body["total_amount"],body["cust_code"],19,'CAV',body["kip_in_baht"]))
+            cur.execute("""insert into cb_trans_detail(trans_type,trans_flag,doc_date,doc_no,doc_ref,trans_number,bank_code,bank_branch,amount,chq_due_date,doc_type,currency_code,sum_amount)
+                        values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s )""",(2,44,doc_date,body["doc_no"],body['route_id'],"02","",'',body["kip_amount"],doc_date,19,'02',body["kip_in_baht"]))     
+    return body,200
+
 
 def getVansaleDocno(id):
     with getcursor() as cur:
@@ -395,34 +509,57 @@ def getVansaleDocno(id):
             doc = bil_no['doc_no']
             doc_no =id+str(1 +doc)
         return doc_no
-    
-@app.route('/confirmpayment', methods=['POST'])
-def confirmpayment():
-    body = request.get_json()
-    print(body)
+
+@app.route('/getdoc_no/<id>')
+def getdoc_no(id):
     with getcursor() as cur:
-        sql_head = """SELECT  doc_no, doc_date, bank_account, total_amount, pic, status,cust_code,tokend_fcm FROM public.odg_vansale_bank_transection where  doc_no=%s"""
-        cur.execute(sql_head, (body['doc_no'],))
-        bill_h = cur.fetchone()
+        dateTimeObj = datetime.now()
+        timestampStr = dateTimeObj.strftime("%Y%m")
+        # doc_no
+        cur.execute("""select  COALESCE(max(substring(doc_no,4)),'0')::bigint as doc_no from ic_trans where doc_format_code=%s and to_char(doc_date,'YYYY-MM')=to_char(current_date,'YYYY-MM')""",(id,))
+        bil_no = cur.fetchone()
+        print(bil_no)
+        if bil_no['doc_no']==0:
+            doc_no = id+timestampStr+'00001'
+        else:
+            doc = bil_no['doc_no']
+            doc_no =id+str(1 +doc)
+    return  jsonify(doc_no)
 
-        sql_h="""
-        insert into cb_trans
-        (trans_type,trans_flag,doc_date,doc_no,total_amount,total_net_amount,tranfer_amount,total_amount_pay,ap_ar_code,pay_type,doc_format_code)
-        values
-        (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-        """
-        cur.execute(sql_h, (2,44,bill_h["doc_date"],bill_h["doc_no"],bill_h["total_amount"],bill_h["total_amount"],bill_h["total_amount"],bill_h["total_amount"],bill_h["cust_code"],1,'CAV'))
-        cur.execute(
-            """
-        insert into cb_trans_detail(trans_type,trans_flag,doc_date,doc_no,trans_number,bank_code,bank_branch,amount,chq_due_date,doc_type,currency_code,sum_amount_2)values
-        (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-        """, (2,44,bill_h["doc_date"],bill_h["doc_no"],bill_h["bank_account"],bill_h["bank_account"],'BCEL01',bill_h["total_amount"],bill_h["doc_date"],1,'01',bill_h["total_amount"]))
 
-        cur.execute("""UPDATE ic_trans set trans_flag=44 where doc_no=%s""", (body["doc_no"],))
-        cur.execute("""UPDATE ic_trans_detail set trans_flag=44 where doc_no=%s""", (body["doc_no"],))
-        print(bill_h['tokend_fcm'])
-        send_push_notification_to_device(bill_h['tokend_fcm'], "ODG VANSALE ", "ບີນເລກທີ"+body['doc_no']+"ມີການຊຳລະຖືກຕ້ອງ")
+
+@app.route('/stockblbyiccodeandwh', methods=['POST'])
+def stockblbyiccodeandwh():
+    body = request.get_json()
+    with getcursor() as cur:
+        cur.execute("select balance_qty::int,ic_unit_code from sml_ic_function_stock_balance_warehouse_location('2099-12-31',%s ,%s ,%s )",
+                    (body['ic_code'],body['wh_code'],body['sh_code']))
+
+        data = cur.fetchone()
+        print(data)
+    return  jsonify(data)
+
+@app.route('/updateRegestQty', methods=['POST'])
+def updateRegestQty():
+    body = request.get_json()
+    with getcursor() as cur:
+        cur.execute("update ic_trans_detail set qty=%s  where item_code=%s and wh_code=%s and shelf_code=%s and doc_no=%s",
+                    (body['qty'],body['ic_code'],body['wh_code'],body['sh_code'],body['doc_no']))
     return  jsonify({'status':'complete'})
+
+
+@app.route('//updateProductRegestQty', methods=['POST'])
+def updateProductRegestQty():
+    body = request.get_json()
+    with getcursor() as cur:
+        cur.execute("""insert into ic_trans_detail(trans_type,trans_flag,doc_date,doc_no,item_code,barcode,item_name,unit_code,
+                            qty,branch_code,wh_code,shelf_code,wh_code_2,shelf_code_2,stand_value,divide_value,ref_row,
+                            doc_date_calc,sale_code)values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                            (3,124,datetime.strptime(body['doc_date'], "%d-%m-%Y").strftime("%Y-%m-%d"),body['doc_no'],body['item_code'],body['barcode'],body['item_name'],body['unit_code'],
+                             body['qty'],'00',body['from_wh'],body['from_sh'],body['to_wh'],body['to_sh'],1,1,-1,datetime.strptime(body['doc_date'], "%d-%m-%Y").strftime("%Y-%m-%d")
+                             ,body['user_created']))
+    return  jsonify({'status':'complete'})
+
 
 
 @app.route('/deletesaleorderbill/<id>')
@@ -638,7 +775,7 @@ def vanstocksale():
     with getcursor() as cur:
         cur.execute("""select a.ic_code,ic_name,(b.balance_qty::int)::text,ic_unit_code,c.average_cost,COALESCE(d.barcode,'') as barcode,
                         group_main,e.name_1 as main_name,group_sub,f.name_1 as sub_name,item_brand,c.average_cost::text as average_cost,
-                        g.name_1 as item_cat_name,item_category,sale_price1,a.unit_code,(b.balance_qty::int)::text as 
+                        g.name_1 as item_cat_name,item_category,sale_price1,a.unit_code,(b.balance_qty::int)::text as balance_qty
                         ,url_image from ic_inventory_price a
                         left join sml_ic_function_stock_balance_warehouse_location('2099-12-31', '',%s,%s) b on b.ic_code=a.ic_code
                         left join ic_inventory c on c.code=a.ic_code
@@ -661,74 +798,64 @@ def vanstock():
         if body['cat_code']=='' and body['brand_code']=='':
             cur.execute("""select a.ic_code,ic_name,(a.balance_qty::int)::text,ic_unit_code,b.average_cost,COALESCE(c.barcode,'') as barcode,
                             group_main,d.name_1 as main_name,group_sub,e.name_1 as sub_name,item_brand,b.average_cost::text as average_cost,
-                            f.name_1 as item_cat_name,item_category
+                            f.name_1 as item_cat_name,item_category,(select url_image from product_image where ic_code=a.ic_code and line_number=1) url_image
                             from sml_ic_function_stock_balance_warehouse_location('2099-12-31', '',%s,%s) a
                             left join ic_inventory b on b.code=a.ic_code
                             left join ic_inventory_barcode c on c.ic_code=b.code
                             left join ic_group d on d.code=b.group_main
                             left join ic_group_sub e on e.code=b.group_sub
-                            left join ic_category f on f.code=b.item_category
+                            left join ic_category f on f.code=b.item_category where a.balance_qty>0
                             """,(body['wh_code'],body['sh_code']))
         elif body['cat_code'] !='' and body['brand_code']=='':
             cur.execute("""select a.ic_code,ic_name,(a.balance_qty::int)::text,ic_unit_code,b.average_cost,COALESCE(c.barcode,'') as barcode,
                             group_main,d.name_1 as main_name,group_sub,e.name_1 as sub_name,item_brand,b.average_cost::text as average_cost,
-                            f.name_1 as item_cat_name,item_category
+                            f.name_1 as item_cat_name,item_category,(select url_image from product_image where ic_code=a.ic_code and line_number=1) url_image
                             from sml_ic_function_stock_balance_warehouse_location('2099-12-31', '',%s,%s) a
                             left join ic_inventory b on b.code=a.ic_code
                             left join ic_inventory_barcode c on c.ic_code=b.code
                             left join ic_group d on d.code=b.group_main
                             left join ic_group_sub e on e.code=b.group_sub
                             left join ic_category f on f.code=b.item_category
-                            where b.item_category=%s
+                            where b.item_category=%s and a.balance_qty>0 limit 20
                             """,(body['wh_code'],body['sh_code'],body['cat_code']))
         elif body['cat_code'] =='' and body['brand_code'] !='':
             cur.execute("""select a.ic_code,ic_name,(a.balance_qty::int)::text,ic_unit_code,b.average_cost,COALESCE(c.barcode,'') as barcode,
                             group_main,d.name_1 as main_name,group_sub,e.name_1 as sub_name,item_brand,b.average_cost::text as average_cost,
-                            f.name_1 as item_cat_name,item_category
+                            f.name_1 as item_cat_name,item_category,(select url_image from product_image where ic_code=a.ic_code and line_number=1) url_image
                             from sml_ic_function_stock_balance_warehouse_location('2099-12-31', '',%s,%s) a
                             left join ic_inventory b on b.code=a.ic_code
                             left join ic_inventory_barcode c on c.ic_code=b.code
                             left join ic_group d on d.code=b.group_main
                             left join ic_group_sub e on e.code=b.group_sub
                             left join ic_category f on f.code=b.item_category
-                            where b.item_brand=%s
+                            where b.item_brand=%s and a.balance_qty>0 limit 20
                             """,(body['wh_code'],body['sh_code'],body['brand_code']))
         else:
             cur.execute("""select a.ic_code,ic_name,(a.balance_qty::int)::text,ic_unit_code,b.average_cost,COALESCE(c.barcode,'') as barcode,
                             group_main,d.name_1 as main_name,group_sub,e.name_1 as sub_name,item_brand,b.average_cost::text as average_cost,
-                            f.name_1 as item_cat_name,item_category
+                            f.name_1 as item_cat_name,item_category,(select url_image from product_image where ic_code=a.ic_code and line_number=1) url_image
                             from sml_ic_function_stock_balance_warehouse_location('2099-12-31', '',%s,%s) a
                             left join ic_inventory b on b.code=a.ic_code
                             left join ic_inventory_barcode c on c.ic_code=b.code
                             left join ic_group d on d.code=b.group_main
                             left join ic_group_sub e on e.code=b.group_sub
                             left join ic_category f on f.code=b.item_category
-                            where b.item_category=%s and b.item_brand=%s
+                            where b.item_category=%s and b.item_brand=%s and a.balance_qty>0 limit 20
                             """,(body['wh_code'],body['sh_code'],body['cat_code'],body['brand_code']))
         listitem = cur.fetchall()
-        print(listitem)
     return jsonify({'list':listitem})
-@app.route('/vanstockCat', methods=['POST'])
-def vanstockCat():
-    body = request.get_json()
-    with getcursor() as cur:
-        cur.execute("""select count(ic_code) as count_item,c.name_1 as cat_name,b.item_category as cat_code from sml_ic_function_stock_balance_warehouse_location('2099-12-31', '',%s, %s) a
-                        left join ic_inventory b on b.code=a.ic_code
-                        left join ic_category c on c.code=b.item_category
-                        group by c.name_1,b.item_category""",(body['wh_code'],body['sh_code']))
-        listitem = cur.fetchall()
-        print(listitem)
-    return jsonify({'list':listitem})
-@app.route('/vanstockBand', methods=['POST'])
-def vanstockBand():
-    body = request.get_json()
-    with getcursor() as cur:
-        cur.execute("""select count(ic_code) as count_item,c.name_1 as brand_name,b.item_brand as brand_code from sml_ic_function_stock_balance_warehouse_location('2099-12-31', '', '990103', '99010301') a
-                        left join ic_inventory b on b.code=a.ic_code
-                        left join ic_brand c on c.code=b.item_brand
-                        group by c.name_1,item_brand""",(body['wh_code'],body['sh_code']))
-        listitem = cur.fetchall()
-    return jsonify({'list':listitem})
+
+
+# @app.route('/vanstockBand', methods=['POST'])
+# def vanstockBand():
+#     body = request.get_json()
+#     with getcursor() as cur:
+#         cur.execute("""select count(ic_code) as count_item,c.name_1 as brand_name,b.item_brand as brand_code from sml_ic_function_stock_balance_warehouse_location('2099-12-31', '', '990103', '99010301') a
+#                         left join ic_inventory b on b.code=a.ic_code
+#                         left join ic_brand c on c.code=b.item_brand
+#                         group by c.name_1,item_brand""",(body['wh_code'],body['sh_code']))
+#         listitem = cur.fetchall()
+#     return jsonify({'list':listitem})
 
 
 @app.route('/finish_vs_route_plan/<id>')
@@ -743,3 +870,203 @@ def finish_vs_route_plan(id):
 #     with getcursor() as cur:
 #         cur.execute("UPDATE vansale_route_plan SET  finish_plan=LOCALTIMESTAMP(0) WHERE doc_no=%s")
 #     return  jsonify({'status':'complete'})
+
+
+# @app.route('/vanstockCat', methods=['POST'])
+# def vanstockCat():
+#     body = request.get_json()
+#     with getcursor() as cur:
+#         cur.execute("""select count(ic_code) as count_item,c.name_1 as cat_name,b.item_category as cat_code from sml_ic_function_stock_balance_warehouse_location('2099-12-31', '',%s, %s) a
+#                         left join ic_inventory b on b.code=a.ic_code
+#                         left join ic_category c on c.code=b.item_category
+#                         group by c.name_1,b.item_category""",(body['wh_code'],body['sh_code']))
+#         listitem = cur.fetchall()
+#         print(listitem)
+#     return jsonify({'list':listitem})
+
+
+# groupmain,groupsub,groupsub_2,cat,pattern,brand,query
+
+@app.route('/vanstockforrequest', methods=['POST'])
+def vanstockforrequest():
+    body = request.get_json()
+    with getcursor() as cur:
+        # if body['groupmain']=='' and body['groupsub']=='' and body['groupsub_2']==''and body['cat']==''and body['pattern']==''and body['brand']==''and body['query']=='':
+            cur.execute("""select a.ic_code,ic_name,(a.balance_qty::int)::text,ic_unit_code,b.average_cost,COALESCE(c.barcode,'') as barcode,
+                            group_main,d.name_1 as main_name,group_sub,e.name_1 as sub_name,item_brand,b.average_cost::text as average_cost,
+                            g.name_1 as item_cat_name,item_category,COALESCE((select url_image from product_image where ic_code=a.ic_code and line_number=1 limit 1),'') as url_image,item_pattern
+                            from sml_ic_function_stock_balance_warehouse_location('2099-12-31', '',%s,%s) a
+                            left join ic_inventory b on b.code=a.ic_code
+                            left join ic_inventory_barcode c on c.ic_code=b.code
+                            left join ic_group d on d.code=b.group_main
+                            left join ic_group_sub e on e.code=b.group_sub
+                            left join ic_group_sub f on f.code=b.group_sub2
+                            left join ic_category g on g.code=b.item_category
+                            left join ic_pattern  h on h.code=b.item_pattern
+                            where a.balance_qty>0   AND (%s = '' OR b.group_main = %s) AND (%s = '' OR b.group_sub = %s) AND (%s = '' OR b.group_sub2 = %s)
+                            AND (%s = '' OR b.item_category = %s)AND (%s = '' OR b.item_pattern = %s)AND (%s = '' OR b.item_brand = %s) and 
+                        (a.ic_code like %s or a.ic_name like %s or c.barcode like %s)
+                            limit 100
+                            """,(body['wh_code'],body['sh_code'],body['group_main'],body['group_main'],body['group_sub'],body['group_sub'],
+                                 body['group_sub_2'],body['group_sub_2'],body['cat'],body['cat'],body['pattern'],body['pattern'],
+                                 body['item_brand'],body['item_brand'],
+                                 f"%{body['query']}%", f"%{body['query']}%", f"%{body['query']}%"))
+            listitem = cur.fetchall()
+    return jsonify({'list':listitem})
+
+
+@app.route('/vansale_groupmain')
+def vansale_groupmain():
+    with getcursor() as cur:
+        cur.execute(" SELECT * FROM public.ic_group where code not like '9%' ORDER BY code ASC ")
+        listitem = cur.fetchall()
+    return jsonify({'list':listitem})
+    
+@app.route('/vansale_groupsub/<groupmain>')
+def vansale_groupsub(groupmain):
+    with getcursor() as cur:
+        cur.execute("SELECT * FROM public.ic_group_sub where main_group=%s ORDER BY code ASC ",(groupmain,))
+        listitem = cur.fetchall()
+    return jsonify({'list':listitem})
+
+@app.route('/vansale_groupsub2/<groupmain>/<groupsub>')
+def vansale_groupsub2(groupmain,groupsub):
+    with getcursor() as cur:
+        cur.execute("SELECT * FROM public.ic_group_sub2 where main_group=%s and ic_group_sub_code=%s ORDER BY code ASC ",(groupmain,groupsub))
+        listitem = cur.fetchall()
+    return jsonify({'list':listitem})
+
+    
+
+@app.route('/vanstockCat', methods=['POST'])
+def vanstockCat():
+    body = request.get_json()
+    with getcursor() as cur:
+        cur.execute("""select count(a.ic_code) as count_item,b.item_category, g.name_1 as item_cat_name
+                            from sml_ic_function_stock_balance_warehouse_location('2099-12-31', '',%s,%s) a
+                            left join ic_inventory b on b.code=a.ic_code
+                            left join ic_inventory_barcode c on c.ic_code=b.code
+                            left join ic_group d on d.code=b.group_main
+                            left join ic_group_sub e on e.code=b.group_sub
+                            left join ic_group_sub f on f.code=b.group_sub2
+                            left join ic_category g on g.code=b.item_category
+                            where a.balance_qty>0   AND (%s = '' OR b.group_main = %s) AND (%s = '' OR b.group_sub = %s) AND (%s = '' OR b.group_sub2 = %s)
+                            AND (%s = '' OR b.item_category = %s)AND (%s = '' OR b.item_pattern = %s)AND (%s = '' OR b.item_brand = %s) 
+                            group by b.item_category,g.name_1
+                            """,(body['wh_code'],body['sh_code'],body['group_main'],body['group_main'],body['group_sub'],body['group_sub'],
+                                 body['group_sub_2'],body['group_sub_2'],body['cat'],body['cat'],body['pattern'],body['pattern'],
+                                 body['item_brand'],body['item_brand']))
+        listitem = cur.fetchall()
+        print(listitem)
+    return jsonify({'list':listitem})
+
+@app.route('/vanstockPattern', methods=['POST'])
+def vanstockPattern():
+    body = request.get_json()
+    with getcursor() as cur:
+        cur.execute("""select count(a.ic_code) as count_item,b.item_pattern, h.name_1 as item_pattern_name
+                            from sml_ic_function_stock_balance_warehouse_location('2099-12-31', '',%s,%s) a
+                            left join ic_inventory b on b.code=a.ic_code
+                            left join ic_inventory_barcode c on c.ic_code=b.code
+                            left join ic_group d on d.code=b.group_main
+                            left join ic_group_sub e on e.code=b.group_sub
+                            left join ic_group_sub f on f.code=b.group_sub2
+                            left join ic_category g on g.code=b.item_category
+                            left join ic_pattern  h on h.code=b.item_pattern
+                          where a.balance_qty>0   AND (%s = '' OR b.group_main = %s) AND (%s = '' OR b.group_sub = %s) AND (%s = '' OR b.group_sub2 = %s)
+                            AND (%s = '' OR b.item_category = %s)AND (%s = '' OR b.item_pattern = %s)AND (%s = '' OR b.item_brand = %s) 
+                            group by b.item_pattern,h.name_1
+                            """,(body['wh_code'],body['sh_code'],body['group_main'],body['group_main'],body['group_sub'],body['group_sub'],
+                                 body['group_sub_2'],body['group_sub_2'],body['cat'],body['cat'],body['pattern'],body['pattern'],
+                                 body['item_brand'],body['item_brand']))
+        listitem = cur.fetchall()
+        print(listitem)
+    return jsonify({'list':listitem})
+
+
+
+@app.route('/vanstockBand', methods=['POST'])
+def vanstockBand():
+    body = request.get_json()
+    with getcursor() as cur:
+        cur.execute("""select count(a.ic_code) as count_item,b.item_brand
+                            from sml_ic_function_stock_balance_warehouse_location('2099-12-31', '',%s,%s) a
+                            left join ic_inventory b on b.code=a.ic_code
+                            left join ic_inventory_barcode c on c.ic_code=b.code
+                            left join ic_group d on d.code=b.group_main
+                            left join ic_group_sub e on e.code=b.group_sub
+                            left join ic_group_sub f on f.code=b.group_sub2
+                            left join ic_category g on g.code=b.item_category
+                            left join ic_pattern  h on h.code=b.item_pattern
+                            where a.balance_qty>0   AND (%s = '' OR b.group_main = %s) AND (%s = '' OR b.group_sub = %s) AND (%s = '' OR b.group_sub2 = %s)
+                            AND (%s = '' OR b.item_category = %s)AND (%s = '' OR b.item_pattern = %s)AND (%s = '' OR b.item_brand = %s) 
+                            group by b.item_brand
+                            """,(body['wh_code'],body['sh_code'],body['group_main'],body['group_main'],body['group_sub'],body['group_sub'],
+                                 body['group_sub_2'],body['group_sub_2'],body['cat'],body['cat'],body['pattern'],body['pattern'],
+                                 body['item_brand'],body['item_brand']))
+        listitem = cur.fetchall()
+        print(listitem)
+    return jsonify({'list':listitem})
+
+
+@app.route('/vansaleImage/<id>')
+def vansaleImage(id):
+    with getcursor() as cur:
+        cur.execute("""
+                        select doc_no,to_char(doc_date,'dd-MM-YYYY') as doc_date,cust_code,b.name_1 as cust_name,b.address,b.telephone,trim(to_char(total_value,'999G999G999G999D99')) as total_value, 
+                        trim(to_char(total_amount,'999G999G999G999D99'))  as total_amount,sale_code,c.name_1 as sale_name,vat_rate,trans_type,vat_type,credit_day,currency_code,a.remark,trim(to_char(total_vat_value,'999G999G999G999D99')) as total_vat_value,
+                        (select json_agg(row) from ( 
+                        select doc_no,item_code,
+                        case when remark='free' then '***'||item_name else item_name end as item_name,qty,unit_code,trim(to_char(price,'999G999G999G999D99')) as price,trim(to_char(sum_amount,'999G999G999G999D99')) as sum_amount from ic_trans_detail where doc_no=a.doc_no order by roworder ASC) 
+                        row) as list,
+                        (select sign from odg_vansale_dispatch where doc_no=a.doc_no) as sign,coalesce(b.line_id,'') as cust_line_id 
+                        from  ic_trans a 
+                        left join ar_customer b on b.code=a.cust_code
+                        left join erp_user c on c.code=a.sale_code
+                     where doc_no=%s""",(id,))
+        listitem = cur.fetchone()
+    return jsonify(listitem)
+
+
+
+
+@app.route('/uploadbillimg', methods=['POST'])
+def uploadbillimg():
+    if 'file' not in request.files:
+        return 'No file part', 400
+
+    file = request.files['file']
+    
+    if file.filename == '':
+        return 'No selected file', 400
+    
+    # Save the file
+    file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
+    file.save(file_path)
+    
+    return f'File uploaded successfully: {file.filename}', 200
+
+# Serve the uploaded files (static files)
+@app.route('/uploads/<filename>')
+def uploaded_file(filename):
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+
+
+
+@app.route('/deleteiteminrequeststk/<id>')
+def deleteiteminrequeststk(id):
+    with getcursor() as cur:
+        cur.execute("delete from  ic_trans_detail where roworder=%s",(id,))
+    return  jsonify({'status':'complete'})
+
+
+
+@app.route('/getplanstillstart/<id>')
+def getplanstillstart(id):
+    with getcursor() as cur:
+        cur.execute("""select a.doc_no,kip_for_charge,baht_for_charge,
+                        (select sum(amount) from cb_trans_detail where currency_code='02'and doc_ref=a.doc_no ) as sale_kip,
+                        (select sum(cash_amount) from cb_trans where doc_ref=a.doc_no )  as sale_baht
+                        from vansale_route_plan a where doc_no=%s""",(id,))
+        listitem = cur.fetchone()
+    return jsonify(listitem)

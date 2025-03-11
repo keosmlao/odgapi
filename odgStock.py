@@ -664,7 +664,7 @@ def savechanglocationtodb():
             cur.execute("""INSERT INTO odg_wms_trans_detail(
                             trans_flag, doc_date, doc_no, item_code, item_name, qty, unit_code,wh_code, shelf_code, shelf_code1, user_created, calc_flag,doc_time)
                             VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s);""",
-                            ('3',body['doc_date'],doc_no,item['item_code'],item['item_code'],item['to_qty'],item['unit_code'],item['to_wh_code'],item['to_sh_shelf'],
+                            ('3',body['doc_date'],doc_no,item['item_code'],item['item_name'],item['to_qty'],item['unit_code'],item['to_wh_code'],item['to_sh_shelf'],
                              item['to_sh_shelf1'],body['usercode'],'1',item['time_pay']))
  
     return 'complete',200
