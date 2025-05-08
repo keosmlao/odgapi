@@ -14,13 +14,15 @@ app.secret_key = "secret key"
 from  odgStock import *
 from  odgSale import *
 from  odgSaleDetail import *
-from  odservice_installation import *
 from  odgvansale import *
 from  odg_trip import *
 from  odgevent import *
-
+from  line_Chat import *
+# Sale Dashbord
 from  saledeshboard import *
-
+# SERVICE
+from  ods_installation import *
+from  ods_repair import *
 if __name__ == "__main__":
     app.run(debug=True,host='0.0.0.0')
     

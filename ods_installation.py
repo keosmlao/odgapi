@@ -8,9 +8,8 @@ from dbconods import *
 @app.route('/odservicelogin', methods=['POST'])
 def odservicelogin():
     body = request.get_json()
-    print(body)
     with getcursorods() as cur:
-        sql = "SELECT  code, name_1, sale_hub_user,area_paybill as bu FROM erp_user where code=%s and password=%s"
+        sql = "SELECT code,name_1,department,title as roles FROM erp_user where code=%s and password=%s"
         cur.execute(sql,(body['username'],body['password']))
         data= cur.fetchone()
     return jsonify(data) 

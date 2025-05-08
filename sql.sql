@@ -753,3 +753,47 @@ CREATE TABLE IF NOT EXISTS public.odg_target_ach_est
 	doc_date  timestamp without time zone DEFAULT now() ,
 	status smallint DEFAULT 0
 )
+
+CREATE TABLE IF NOT EXISTS public.odg_vansale_dispatch
+(
+    roworder serial PRIMARY KEY,
+    doc_no character varying COLLATE pg_catalog."default",
+    doc_date date,
+    confirmdispatch_date timestamp without time zone,
+    sign character varying COLLATE pg_catalog."default",
+    created_date_time_now timestamp without time zone DEFAULT now(),
+    status smallint
+)
+
+
+CREATE TABLE IF NOT EXISTS public.odg_vansale_count_stock
+(
+    roworder serial PRIMARY KEY,
+    doc_no character varying COLLATE pg_catalog."default",
+    doc_date date,
+    item_count character varying COLLATE pg_catalog."default",
+    wh_code character varying COLLATE pg_catalog."default",
+    sh_code character varying COLLATE pg_catalog."default",
+    doc_time character varying COLLATE pg_catalog."default",
+    user_created character varying COLLATE pg_catalog."default",
+    sign_comfirm_1 character varying COLLATE pg_catalog."default",
+    sign_comfirm_2 character varying COLLATE pg_catalog."default",
+    created_date_time_now timestamp without time zone DEFAULT now(),
+    status smallint DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS public.odg_vansale_count_stock_detail
+(
+    roworder serial PRIMARY KEY,
+    doc_no character varying COLLATE pg_catalog."default",
+    doc_date date,
+    item_code character varying COLLATE pg_catalog."default",
+    item_name character varying COLLATE pg_catalog."default",
+    balance_qty numeric,
+    count_qty numeric,
+    wh_code character varying COLLATE pg_catalog."default",
+    sh_code character varying COLLATE pg_catalog."default",
+    doc_time character varying COLLATE pg_catalog."default",
+    created_date_time_now timestamp without time zone DEFAULT now(),
+    status smallint DEFAULT 0,
+    unit_code character varying COLLATE pg_catalog."default"
+)

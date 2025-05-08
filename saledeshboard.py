@@ -196,7 +196,7 @@ def sale_month_target_bu(year,bu):
 def prayonglismall():
     with getcursor() as cur:
         cur.execute("""
-                            select total_target,monthly_target,initial_daily_target,last_year_sales,cumulative_sales,cumulative_sales_last_year,cumulative_sales_all_year,
+                            select to_char(current_date,'MM')::int-1 as last_month,total_target,monthly_target,initial_daily_target,last_year_sales,cumulative_sales,cumulative_sales_last_year,cumulative_sales_all_year,
                             (select sum(targat_amount) from odg_target where year_part=to_char(sales_date,'yyyy') 
                             and month_part between '01' and to_char(sales_date,'MM'))  as cumulative_monrh_target,cumulative_sales_all_last_year,
                             '1_'||to_char(sales_date,'MM')::int as avg_mn,(SELECT SUM(CASE WHEN ic_trans.trans_flag = 48 THEN -1 * ic_trans.total_amount ELSE ic_trans.total_amount END) AS last_year_sales
@@ -300,7 +300,58 @@ def prayongsaletargetavg():
 """)
         listitem = cur.fetchall()
     return jsonify(listitem)
+@app.route('/prayongsalecumulative')
+def prayongsalecumulative():
+    with getcursor() as cur:
+        cur.execute("""
+        WITH sales_data AS (
+            SELECT 
+                TO_CHAR(doc_date, 'yyyy') AS year_part,
+                TO_CHAR(doc_date, 'MM') AS month_part,
+                SUM(sum_amount) AS sum_amount
+            FROM odg_sale_detail
+            GROUP BY TO_CHAR(doc_date, 'yyyy'), TO_CHAR(doc_date, 'MM')
+        )
+        SELECT
+            a.year_part,
+            a.month_part,
+            SUM(a.targat_amount) AS targat_amount,
+            CASE
+                WHEN a.month_part < TO_CHAR(CURRENT_DATE, 'MM')
+                THEN COALESCE(b.sum_amount, 0)
+                ELSE SUM(a.targat_amount * a.ach_est::numeric / 100)
+            END::float AS est_ach,
+            COALESCE(b.sum_amount, 0)::float AS sum_amount,
+            COALESCE(c.sum_amount, 0)::float AS last_year,
 
+            -- Cumulative Columns
+            SUM(SUM(a.targat_amount)) OVER (PARTITION BY a.year_part ORDER BY a.month_part) AS cumulative_target,
+            SUM(
+                CASE 
+                    WHEN a.month_part < TO_CHAR(CURRENT_DATE, 'MM') 
+                    THEN COALESCE(b.sum_amount, 0) 
+                    ELSE SUM(a.targat_amount * a.ach_est::numeric / 100)
+                END
+            ) OVER (PARTITION BY a.year_part ORDER BY a.month_part) AS cumulative_est_ach,
+            SUM(COALESCE(c.sum_amount, 0)) OVER (PARTITION BY a.year_part ORDER BY a.month_part) AS cumulative_last_year
+        FROM
+            odg_target a
+        LEFT JOIN sales_data b 
+            ON b.year_part = a.year_part AND b.month_part = a.month_part
+        LEFT JOIN sales_data c 
+            ON c.year_part::int = a.year_part::int - 1 AND c.month_part = a.month_part
+        WHERE 
+            a.year_part = '2025'
+        GROUP BY
+            a.year_part,
+            a.month_part,
+            b.sum_amount,
+            c.sum_amount
+        ORDER BY 
+            a.month_part;
+""")
+        listitem = cur.fetchall()
+    return jsonify(listitem)
 @app.route('/prayongsaleest_quater')
 def prayongsaleest_quater():
     with getcursor() as cur:
@@ -319,8 +370,76 @@ def prayongsaleest_quater():
         print(listitem)
     return jsonify(listitem)
 
-
-
+@app.route('/prayongsaleAVG_quater')
+def prayongsaleAVG_quater():
+    with getcursor() as cur:
+        cur.execute("""
+                SELECT 
+                year_part,
+                to_char(to_date(year_part || '-' || month_part || '-01', 'YYYY-MM-DD'), 'Q') AS quarter_part,
+                SUM(cumulative_sales)/3 AS cumulative_sales,
+                SUM(total_target_amount)/3 AS total_target_amount,
+                SUM(est_total)/3 AS est_total,
+                SUM(cumulative_sales_last_year)/3 AS cumulative_sales_last_year
+                FROM public.est_quater where year_part='2025'
+                GROUP BY year_part, quarter_part
+                ORDER BY year_part, quarter_part;""")
+        listitem = cur.fetchall()
+        print(listitem)
+    return jsonify(listitem)
+@app.route('/prayongsaleAVG')
+def prayongsaleAVG():
+    with getcursor() as cur:
+        cur.execute("""
+                WITH sales AS (
+                    -- รวมยอดขายต่อเดือนของปีปัจจุบัน
+                    SELECT 
+                        EXTRACT(MONTH FROM doc_date) AS month_part,
+                        EXTRACT(YEAR FROM doc_date) AS year_part,
+                        SUM(sum_amount) AS sale_amount
+                    FROM odg_sale_detail
+                    GROUP BY month_part, year_part
+                ),
+                last_year_sales AS (
+                    -- รวมยอดขายต่อเดือนของปีที่แล้ว
+                    SELECT 
+                        EXTRACT(MONTH FROM doc_date) AS month_part,
+                        EXTRACT(YEAR FROM doc_date) AS year_part,
+                        SUM(sum_amount) AS sale_amount
+                    FROM odg_sale_detail
+                    GROUP BY month_part, year_part
+                ),
+                targets AS (
+                    -- รวมเป้าหมายและยอดขายประมาณการของปี 2025
+                    SELECT 
+                        CAST(month_part AS INT) AS month_part,
+                        year_part,
+                        SUM(targat_amount) AS targat_amount,
+                        SUM(targat_amount * ach_est::NUMERIC / 100) AS est_ach
+                    FROM odg_target
+                    WHERE year_part = '2025'
+                    GROUP BY month_part, year_part
+                )
+                SELECT 
+                    SUM(t.targat_amount) AS targat_amount,
+                    SUM(t.est_ach) AS est_ach,
+                    SUM(COALESCE(s.sale_amount, 0)) AS sale_amount,
+                    SUM(COALESCE(l.sale_amount, 0)) AS last_year,
+                        SUM(CASE WHEN t.month_part < EXTRACT(MONTH FROM CURRENT_DATE) THEN t.targat_amount ELSE 0 END) AS tg_before_month,
+                    SUM(CASE WHEN t.month_part = EXTRACT(MONTH FROM CURRENT_DATE) THEN t.targat_amount ELSE 0 END) AS tg_this_month,
+                    SUM(CASE WHEN t.month_part = EXTRACT(MONTH FROM CURRENT_DATE) + 1 THEN t.targat_amount ELSE 0 END) AS tg_next_month,
+                    SUM(CASE WHEN t.month_part < EXTRACT(MONTH FROM CURRENT_DATE) THEN s.sale_amount ELSE 0 END) AS est_before_month,
+                    SUM(CASE WHEN t.month_part = EXTRACT(MONTH FROM CURRENT_DATE) THEN t.est_ach ELSE 0 END) AS est_this_month,
+                    SUM(CASE WHEN t.month_part = EXTRACT(MONTH FROM CURRENT_DATE) + 1 THEN t.est_ach ELSE 0 END) AS est_next_month,
+                    SUM(CASE WHEN t.month_part < EXTRACT(MONTH FROM CURRENT_DATE) THEN l.sale_amount ELSE 0 END) AS ls_before_month,
+                    SUM(CASE WHEN t.month_part = EXTRACT(MONTH FROM CURRENT_DATE) THEN l.sale_amount ELSE 0 END) AS ls_this_month,
+                    SUM(CASE WHEN t.month_part = EXTRACT(MONTH FROM CURRENT_DATE) + 1 THEN l.sale_amount ELSE 0 END) AS ls_next_month
+                FROM targets t
+                LEFT JOIN sales s ON s.month_part = t.month_part AND s.year_part::int = t.year_part::int
+                LEFT JOIN last_year_sales l ON l.month_part = t.month_part AND l.year_part::int = t.year_part::int - 1;""")
+        listitem = cur.fetchall()
+        print(listitem)
+    return jsonify(listitem)
 # prayonglism BU AND DEPARTMENT
 
 
@@ -342,6 +461,8 @@ def prayonglismallbu(bu):
                             AND sales_date = (DATE_TRUNC('MONTH', CURRENT_DATE) - INTERVAL '1 day');""")
         listitem = cur.fetchone()
     return jsonify(listitem)
+
+
 
 
 

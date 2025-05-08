@@ -21,11 +21,14 @@ def vansaleLogin():
     # send_push_notification_to_device(fcm_token, "Hello", "This is a test message to one device.")
 
     with getcursor() as cur:
+
         sql = """select code,name_1,title,ic_wht,ic_shelf,side,department,area_code,logistic_code,telephone as bank_code,area_code,logistic_code,
                 COALESCE((select doc_no from public.vansale_route_plan where sale_code=a.code and start_plan notnull and finish_plan isnull),'') as route_plan
                 from erp_user a where   code=%s and password=%s"""
         cur.execute(sql,(body['username'],body['password']))
         data= cur.fetchone()
+        if data:
+            cur.execute("update erp_user set address=%s where  code=%s",(body['fcmToken'],body['username']))
         print(data)
     return jsonify(data)
 
@@ -276,7 +279,7 @@ def listorderincust():
     print(body)
     with getcursor() as cur:
         cur.execute("""
-                    select to_char(a.doc_date,'dd-MM-YYYY') as doc_date,a.doc_no,doc_ref,total_amount,(select count(item_code ) from ic_trans_detail where doc_no=a.doc_no) as count_item,
+                    select to_char(a.doc_date,'dd-MM-YYYY') as doc_date,a.doc_no,a.doc_ref,total_amount,(select count(item_code ) from ic_trans_detail where doc_no=a.doc_no) as count_item,
                     case when trans_flag=34 then 'ລໍຖ້າກວດສອບ' 
                     when sign isnull then 'ເບີກຈ່າຍຂອງໃດ້' else 'ສຳເລັດ' end as status,(select json_agg(row) from ( 
                     SELECT  item_code,item_name,qty,unit_code,remark FROM ic_trans_detail where doc_no=a.doc_no order by roworder ASC) 
@@ -289,8 +292,43 @@ def listorderincust():
     return jsonify({'list':listitem})
 
 
+@app.route('/province')
+def province():
+    with getcursor() as cur:
+        cur.execute("select code,name_1 from erp_province order by code")
+        listitem = cur.fetchall()
+        print(listitem)
+    return jsonify({'list':listitem})
+
+@app.route('/customerlistforcashvan', methods=['POST'])
+def customerlistforcashvan():
+    with getcursor() as cur:
+        body = request.get_json()
+        name_query = f"%{body['query']}%"
+        cur.execute("""
+                    select a.code as cust_code,a.name_1 as cust_name,address
+                    ,COALESCE(f.name_1,'')||'-'||COALESCE(e.name_1,'')||'-'||COALESCE(d.name_1,'')as adress1,COALESCE(telephone) as telephone
+                    ,area_code, logistic_area,h.name_1 as group_main_name,i.name_1 as group_sub_name,c.credit_status ,latitude||','||longitude as latlng
+                    from ar_customer a
+                    left join ar_customer_detail c on a.code=c.ar_code
+                    left join erp_province d on d.code=a.province
+                    left join erp_amper e on e.code=a.amper and e.province=a.province
+                    left join erp_tambon f on f.code=a.amper and e.province=a.province and f.code=a.tambon
+                    left join ar_group h on h.code=c.group_main
+                    left join ar_group_sub i on i.code=c.group_sub_1
+                    where a.province=%s and a.amper=%s and a.reg_group isnull and  (a.name_1 = '' OR a.name_1 like %s)""",(body['province'],body['city'],name_query))
+        listitem = cur.fetchall()
+        print(listitem)
+    return jsonify({'list':listitem})
 
 
+@app.route('/city/<id>')
+def city(id):
+    with getcursor() as cur:
+        cur.execute("select code,name_1 from erp_amper where province=%s",(id,))
+        listitem = cur.fetchall()
+        print(listitem)
+    return jsonify({'list':listitem})
 
 
 @app.route('/exchang_rate')
@@ -313,7 +351,7 @@ def listbillforchecktransfer():
         cur.execute("""select a.cust_code,b.name_1 as cust_name,c.name_1 as sale_name,to_char(a.doc_date,'dd-MM-YYYY') as doc_date,a.doc_no,a.total_amount,bank_account,pic,(select count(item_code ) from ic_trans_detail where doc_no=a.doc_no) as count_item,
                             case when trans_flag=34 then 'ລໍຖ້າກວດສອບ' else 'ເບີກຈ່າຍຂອງໃດ້' end as status,(select json_agg(row) from ( 
                             SELECT  item_code,item_name,qty,unit_code,remark FROM ic_trans_detail where doc_no=a.doc_no order by roworder ASC) 
-                            row) as list
+                            row) as list,tokend_fcm
                             from ic_trans a 
                             left join ar_customer b on b.code=a.cust_code
                             left join erp_user c on c.code=a.sale_code
@@ -343,15 +381,34 @@ def totalsalevansale(id):
     print(id)
     with getcursor() as cur:
         cur.execute("""select * from (
-select trim(to_char(coalesce((select sum(total_amount) from ic_trans where doc_no in (select doc_no from odg_vansale_dispatch) and 
-doc_date=current_date and sale_code=%s),'0'),'999G999G999G999D99')) as sale_day,
-trim(to_char(coalesce((select sum(total_amount) from ic_trans where doc_no in (select doc_no from odg_vansale_dispatch) and to_char(doc_date,'yyyy-MM')=to_char(current_date,'yyyy-mm')
-and sale_code=%s),'0'),'999G999G999G999D99')) as sale_month
-) as z""",(id,id))
+                        select trim(to_char(coalesce((select sum(total_amount) from ic_trans where doc_no in (select doc_no from odg_vansale_dispatch) and 
+                        doc_date=current_date and sale_code=%s),'0'),'999G999G999G999D99')) as sale_day,
+                        trim(to_char(coalesce((select sum(total_amount) from ic_trans where doc_no in (select doc_no from odg_vansale_dispatch) and to_char(doc_date,'yyyy-MM')=to_char(current_date,'yyyy-mm')
+                        and sale_code=%s),'0'),'999G999G999G999D99')) as sale_month
+                        ) as z""",(id,id))
         data = cur.fetchone()
         print(data)
     return jsonify(data)
 
+@app.route('/confirmpayment', methods=['POST'])
+def confirmpayment():
+    body = request.get_json()
+    print(body)
+    with getcursor() as cur:
+        cur.execute("update ic_trans set trans_flag=44 where doc_no=%s", (body["doc_no"],))
+        cur.execute("update ic_trans_detail set trans_flag=44 where doc_no=%s", (body["doc_no"],))
+        sql_h="""
+        insert into cb_trans(trans_type,trans_flag,doc_date,doc_no,total_amount,total_net_amount,tranfer_amount,total_amount_pay,ap_ar_code,pay_type,doc_format_code)
+        values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"""
+        cur.execute(sql_h, (2,44,body['doc_date'],body['doc_no'],body["total_amount"],body["total_amount"],body["total_amount"],body["total_amount"],body["cust_code"],1,'CAV'))
+        cur.execute("""insert into cb_trans_detail(trans_type,trans_flag,doc_date,doc_no,trans_number,bank_code,bank_branch,amount,chq_due_date,doc_type,currency_code,sum_amount_2)
+                    values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                      (2,44,body['doc_date'],body["doc_no"],"1010201","1010201",'BCEL01',body["total_amount"],body['doc_date'],1,'01',body["total_amount"]))
+
+        send_push_notification_to_device(body['fcm'], "ກວດສອບສຳເລັດ", body["doc_no"])
+
+
+    return  jsonify({'status':'complete'})
 
 
 
@@ -613,6 +670,7 @@ cred = credentials.Certificate('vansale-3be8d-firebase-adminsdk-mi0zk-4d7947ca4a
 firebase_admin.initialize_app(cred)
 
 # This function sends a push notification to a single device using the FCM token.
+@app.route('/send_push_notification_van/<fcm_token>, <title>, <body>')
 def send_push_notification_to_device(fcm_token, title, body):
     # Create the message
     message = messaging.Message(

@@ -1,0 +1,171 @@
+from flask import Flask,render_template,jsonify
+from app import app
+from dbconn import *
+from datetime import datetime
+
+from dbconods import *
+
+
+@app.route('/api/getregister')
+def getregister():
+    with getcursorods() as cur:
+        sqaal="""
+                SELECT to_char(create_date_time_now,'dd-MM-YYYY HH:MM') as job_register,job_code, cust_code,b.name_1 as cust_name, tel, product_code, product_name, item_brand, model, sn, doc_ref, issue, a.remark, warrunty,
+                serive_type, accessory, url_imge, appoint_date
+                FROM odg_ods_product a 
+                left join ar_customer b on b.code=a.cust_code
+            """
+        cur.execute(sqaal)
+        data = cur.fetchall()
+    return jsonify({'list':data})
+@app.route('/api/customers', methods=['GET'])
+def get_customers():
+    search = request.args.get('search', '').strip()
+    try:
+        with getcursorods() as cur:
+            if search:
+                sql = """
+                        select  row_number() OVER () as rnum,a.code,a.name_1,telephone,email,'ບ້ານ '||COALESCE(e.name_1,'-')||' ເມືອງ '||COALESCE(d.name_1,'-')||' ເເຂວງ '||COALESCE(c.name_1,'-') as address,to_char(COALESCE(point_balance, 0), '9G999G999')
+                        from ar_customer a 
+                        left join ar_customer_detail b on a.code=b.ar_code
+                        left join erp_province c on c.code=a.province
+                        left join erp_amper d on d.code=a.amper and d.province=a.province
+                        left join erp_tambon e on d.code=a.amper and d.province=a.province and e.code=a.tambon
+                    WHERE
+                        a.name_1 ILIKE %s OR
+                        a.telephone ILIKE %s OR
+                        a.code ILIKE %s
+                    ORDER BY name_1
+                    LIMIT 10
+                """
+                pattern = f"%{search}%"
+                cur.execute(sql, (pattern, pattern, pattern))
+            else:
+                sql = """
+                        select  row_number() OVER () as rnum,a.code,a.name_1,telephone,email,'ບ້ານ '||COALESCE(e.name_1,'-')||' ເມືອງ '||COALESCE(d.name_1,'-')||' ເເຂວງ '||COALESCE(c.name_1,'-') as address,to_char(COALESCE(point_balance, 0), '9G999G999')
+                        from ar_customer a 
+                        left join ar_customer_detail b on a.code=b.ar_code
+                        left join erp_province c on c.code=a.province
+                        left join erp_amper d on d.code=a.amper and d.province=a.province
+                        left join erp_tambon e on d.code=a.amper and d.province=a.province and e.code=a.tambon
+                        limit 10
+                """
+                cur.execute(sql)
+
+            rows = cur.fetchall()
+        return jsonify(rows)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    
+
+@app.route('/api/groupmain')
+def get_groumain():
+    with getcursor() as cur:
+        cur.execute("SELECT code, name_1 FROM public.ic_group;")
+        group = cur.fetchall()
+    return jsonify(group)
+
+
+@app.route("/api/groupsub/<id>")
+def get_groupsub(id):
+    with getcursor() as cur:
+                print(id)
+                sql="SELECT code, name_1 FROM ic_group_sub where main_group=%s "
+                cur.execute(sql,(id,))
+                groupsub = cur.fetchall()
+    return jsonify(groupsub)
+
+
+
+@app.route("/api/schproductfromsml")
+def schproductfromsml_api():
+    search = request.args.get("tt_sch", "").strip()
+    txt_csh = f"%{search}%"
+
+    query = """
+        SELECT code AS item_code, name_1 AS item_name, '-' AS doc_no
+        FROM ic_inventory
+        WHERE (code ILIKE %s OR name_1 ILIKE %s OR item_brand ILIKE %s)
+        ORDER BY code DESC
+        LIMIT 10
+    """
+
+    try:
+        with getcursor() as cur:
+            cur.execute(query, (txt_csh, txt_csh, txt_csh))
+            rows = cur.fetchall()
+        return jsonify(rows)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+    
+
+@app.route('/api/save_job', methods=['POST'])
+def api_save_job():
+    data = request.get_json()
+
+    try:
+        with getcursor() as cur:
+            sql = """
+                INSERT INTO odg_ods_product (
+                    cust_code, tel, product_code, product_name, group_main, group_sub,
+                    item_size, item_brand, model, sn, doc_ref, doc_ref_no,
+                    issue, remark, warrunty, serive_type, accessory, appoint_date
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """
+            values = (
+                data.get("custcode"),
+                data.get("contact_name"),
+                data.get("item_code"),
+                data.get("item_name"),
+                data.get("groupmain"),
+                data.get("groupsub"),
+                data.get("item_size"),
+                data.get("item_brand"),
+                data.get("item_model"),
+                data.get("item_sn"),
+                data.get("doc_ref"),
+                data.get("doc_ref_date"),
+                data.get("item_issue"),
+                data.get("remark"),
+                data.get("warrunty"),
+                data.get("product_type"),
+                data.get("selectval"),
+                data.get("appointpment")
+            )
+
+            # Optional: handle file upload field if using base64 or separate upload API
+            cur.execute(sql, values)
+
+        return jsonify({"status": "success", "message": "Job saved successfully"}), 200
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+
+
+@app.route("/schsn")
+def schsn():
+    with getcursor() as cur:
+        txt_csh = "%" + request.args.get("tt_sch", "") + "%"
+        sql = """
+            SELECT 
+                a.doc_ref, item_code, item_name, a.doc_date, sn, 
+                c.name_1 AS cust_name, telephone,
+                'ບ້ານ ' || COALESCE(f.name_1,'-') || 
+                ' ເມືອງ ' || COALESCE(e.name_1,'-') || 
+                ' ເເຂວງ ' || COALESCE(d.name_1,'-') AS address
+            FROM sn_trans_detail a
+            LEFT JOIN ic_trans b ON b.doc_no = a.doc_ref
+            LEFT JOIN ar_customer c ON c.code = b.cust_code 
+            LEFT JOIN erp_province d ON d.code = c.province
+            LEFT JOIN erp_amper e ON e.code = c.amper AND e.province = c.province
+            LEFT JOIN erp_tambon f ON f.code = c.amper AND f.province = c.province AND f.code = c.tambon
+            WHERE calc_flag = -1 AND b.trans_flag = '44' AND sn LIKE upper(%s)
+        """
+        cur.execute(sql, (txt_csh,))
+        data = cur.fetchone()
+
+        if data:
+            return jsonify(data)
+        else:
+            return jsonify({"status": "nodata"})

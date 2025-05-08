@@ -353,8 +353,7 @@ def allproduct():
                     left join ic_group_sub d on d.code=a.group_sub 
                     left join ic_group_sub2 e on e.code=a.group_sub2
                     left join ic_category f on f.code=a.item_category
-                    left join ic_pattern g on g.code=a.item_pattern
-                    where balance_qty>0 """)
+                    left join ic_pattern g on g.code=a.item_pattern""")
         listitem = cur.fetchall()
         print(listitem)
     return jsonify({'list':listitem})
@@ -588,8 +587,8 @@ def salehistory():
     body = request.get_json()
     with getcursor() as cur:
         cur.execute("""select to_char(doc_date,'dd-MM-yyyy') as doc_date,doc_no,trim(to_char(total_amount,'999G999G999G999D99')) as total_amount 
-    ,(select count(item_code) from ic_trans_detail where doc_no=a.doc_no ) as item_count from ic_trans a where trans_flag in (44,48) and  cust_code=%sand  department_code=%s order by roworder DESC""",
-    (body['cust_code'],body['department_code']))
+    ,(select count(item_code) from ic_trans_detail where doc_no=a.doc_no ) as item_count from ic_trans a where trans_flag in (44,48) and  cust_code=%s order by roworder DESC""",
+    (body['cust_code'],))
         listitem = cur.fetchall()
     return jsonify({'list':listitem})
 
