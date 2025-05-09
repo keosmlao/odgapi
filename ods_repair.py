@@ -234,11 +234,12 @@ def api_save_job():
         return jsonify({"status": "error", "message": str(e)}), 500
 
 
-@app.route("/schsn")
+@app.route("/api/search_serial_number")
 def schsn():
     with getcursor() as cur:
-        txt_csh = "%" + request.args.get("tt_sch", "") + "%"
-        sql = """
+        sn_query = request.args.get("sn", "") 
+        sn_pattern = f"%{sn_query.upper()}%"
+        cur.execute("""
             SELECT 
                 a.doc_ref, item_code, item_name, a.doc_date, sn, 
                 c.name_1 AS cust_name, telephone,
@@ -250,10 +251,14 @@ def schsn():
             LEFT JOIN ar_customer c ON c.code = b.cust_code 
             LEFT JOIN erp_province d ON d.code = c.province
             LEFT JOIN erp_amper e ON e.code = c.amper AND e.province = c.province
-            LEFT JOIN erp_tambon f ON f.code = c.amper AND f.province = c.province AND f.code = c.tambon
-            WHERE calc_flag = -1 AND b.trans_flag = '44' AND sn LIKE upper(%s)
-        """
-        cur.execute(sql, (txt_csh,))
+            LEFT JOIN erp_tambon f ON f.code = c.tambon AND f.province = c.province
+            WHERE calc_flag = -1 
+              AND b.trans_flag = '44' 
+              AND UPPER(sn) LIKE %s
+            ORDER BY a.doc_date DESC
+            LIMIT 10
+        """, (sn_pattern,))
+        
         data = cur.fetchone()
 
         if data:
