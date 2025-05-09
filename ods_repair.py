@@ -262,6 +262,6 @@ def schsn():
         data = cur.fetchone()
 
         if data:
-            return jsonify(data)
+            return jsonify({"data": data})
         else:
             return jsonify({"status": "nodata"})
