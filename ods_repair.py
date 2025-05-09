@@ -17,7 +17,7 @@ def getregister():
             """
         cur.execute(sqaal)
         data = cur.fetchall()
-    return jsonify({"list": data})
+    return jsonify({"data": data})
 
 
 @app.route("/api/customers", methods=["GET"])
@@ -27,12 +27,13 @@ def get_customers():
         with getcursorods() as cur:
             if search:
                 sql = """
-                        select  row_number() OVER () as rnum,a.code,a.name_1,telephone,email,'ບ້ານ '||COALESCE(e.name_1,'-')||' ເມືອງ '||COALESCE(d.name_1,'-')||' ເເຂວງ '||COALESCE(c.name_1,'-') as address,to_char(COALESCE(point_balance, 0), '9G999G999')
+                        select  row_number() OVER () as rnum,a.code,a.name_1,f.doc_no,telephone,email,'ບ້ານ '||COALESCE(e.name_1,'-')||' ເມືອງ '||COALESCE(d.name_1,'-')||' ເເຂວງ '||COALESCE(c.name_1,'-') as address,to_char(COALESCE(point_balance, 0), '9G999G999')
                         from ar_customer a 
                         left join ar_customer_detail b on a.code=b.ar_code
                         left join erp_province c on c.code=a.province
                         left join erp_amper d on d.code=a.amper and d.province=a.province
                         left join erp_tambon e on d.code=a.amper and d.province=a.province and e.code=a.tambon
+                        left join ic_trans_detail f on a.code = f.cust_code
                     WHERE
                         a.name_1 ILIKE %s OR
                         a.telephone ILIKE %s OR
@@ -55,7 +56,7 @@ def get_customers():
                 cur.execute(sql)
 
             rows = cur.fetchall()
-        return jsonify(rows)
+        return jsonify({"data":rows})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
@@ -65,7 +66,7 @@ def get_groumain():
     with getcursor() as cur:
         cur.execute("SELECT code, name_1 FROM public.ic_group;")
         group = cur.fetchall()
-    return jsonify(group)
+    return jsonify({"data":group})
 
 
 @app.route("/api/product/category", methods=["GET"])
@@ -134,6 +135,29 @@ def get_service_type():
         service_type = cur.fetchall()
     return jsonify({"data": service_type})
 
+@app.route("/api/product/detail", methods=["GET"])
+def get_product_detail(): 
+    item_code = request.args.get("item_code")
+    doc_no = request.args.get("doc_no")
+    with getcursor() as cur: 
+        if doc_no != '-':cur.execute("select doc_no,doc_date,item_code,item_name,cust_code from ic_trans_detail where item_code=%s and trans_flag=44 and doc_no=%s",(item_code,doc_no))
+        else : cur.execute("select code as item_code,name_1 as item_name,'-' as doc_no from ic_inventory where code=%s",(item_code,))
+        product_detail = cur.fetchall()
+    return jsonify({"data": product_detail})
+
+@app.route("/api/schproductfromsml")
+def schproductfromsml():
+    with getcursor() as cur:
+        txt_csh = "%" + request.args.get("tt_sch", "").strip() + "%"
+        cur.execute("""
+            SELECT code AS item_code, name_1 AS item_name, '-' AS doc_no
+            FROM ic_inventory
+            WHERE code LIKE %s OR name_1 LIKE %s OR item_brand LIKE %s
+            ORDER BY code DESC
+            LIMIT 10
+        """, (txt_csh, txt_csh, txt_csh))
+        data = cur.fetchall()
+    return jsonify({"data":data})
 
 @app.route("/api/groupsub/<id>")
 def get_groupsub(id):
