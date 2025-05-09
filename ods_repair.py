@@ -1,4 +1,4 @@
-from flask import Flask,render_template,jsonify
+from flask import Flask, render_template, jsonify
 from app import app
 from dbconn import *
 from datetime import datetime
@@ -6,10 +6,10 @@ from datetime import datetime
 from dbconods import *
 
 
-@app.route('/api/getregister')
+@app.route("/api/getregister")
 def getregister():
     with getcursorods() as cur:
-        sqaal="""
+        sqaal = """
                 SELECT to_char(create_date_time_now,'dd-MM-YYYY HH:MM') as job_register,job_code, cust_code,b.name_1 as cust_name, tel, product_code, product_name, item_brand, model, sn, doc_ref, issue, a.remark, warrunty,
                 serive_type, accessory, url_imge, appoint_date
                 FROM odg_ods_product a 
@@ -17,10 +17,12 @@ def getregister():
             """
         cur.execute(sqaal)
         data = cur.fetchall()
-    return jsonify({'list':data})
-@app.route('/api/customers', methods=['GET'])
+    return jsonify({"list": data})
+
+
+@app.route("/api/customers", methods=["GET"])
 def get_customers():
-    search = request.args.get('search', '').strip()
+    search = request.args.get("search", "").strip()
     try:
         with getcursorods() as cur:
             if search:
@@ -55,10 +57,10 @@ def get_customers():
             rows = cur.fetchall()
         return jsonify(rows)
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
-    
+        return jsonify({"error": str(e)}), 500
 
-@app.route('/api/groupmain')
+
+@app.route("/api/groupmain")
 def get_groumain():
     with getcursor() as cur:
         cur.execute("SELECT code, name_1 FROM public.ic_group;")
@@ -66,16 +68,82 @@ def get_groumain():
     return jsonify(group)
 
 
+@app.route("/api/product/category", methods=["GET"])
+def get_category():
+    with getcursor() as cur:
+        cur.execute("SELECT code, name_1 FROM public.ic_category;")
+        category = cur.fetchall()
+    return jsonify({"data": category})
+
+
+@app.route("/api/product/model", methods=["GET"])
+def get_model():
+    with getcursor() as cur:
+        cur.execute("SELECT code, name_1 FROM public.ic_model;")
+        model = cur.fetchall()
+    return jsonify({"data": model})
+
+
+@app.route("/api/product/size", methods=["GET"])
+def get_size():
+    with getcursor() as cur:
+        cur.execute("SELECT code, name_1 FROM public.ic_size;")
+        size = cur.fetchall()
+        return jsonify({"data": size})
+
+
+@app.route("/api/product/brand", methods=["GET"])
+def get_brand():
+    with getcursor() as cur:
+        cur.execute("SELECT code, name_1 FROM public.ic_brand")
+        brand = cur.fetchall()
+        return jsonify({"data": brand})
+
+
+@app.route("/api/product/serial_number", methods=["GET"])
+def get_serial_number():
+    query = """
+        SELECT sn_inventory.sn  
+        FROM sn_inventory 
+        INNER JOIN sn_trans_detail 
+        ON sn_inventory.sn = sn_trans_detail.sn
+        WHERE sn_inventory.status = 1
+        LIMIT 10;
+    """
+    try:
+        with getcursor() as cur:
+            cur.execute(query)
+            serial_numbers = cur.fetchall()
+            return jsonify({"data": serial_numbers})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/product/doc_no", methods=["GET"])
+def get_doc_no():
+    with getcursor() as cur:
+        cur.execute("SELECT * FROM sn_trans_detail LIMIT 10;")
+        doc_no = cur.fetchall()
+    return jsonify({"data": doc_no})
+
+
+@app.route("/api/product/service_type", methods=["GET"])
+def get_service_type():
+    with getcursor() as cur:
+        cur.execute("SELECT code, name_1 FROM public.tb_service_type;")
+        service_type = cur.fetchall()
+    return jsonify({"data": service_type})
+
+
 @app.route("/api/groupsub/<id>")
 def get_groupsub(id):
     with getcursor() as cur:
-                print(id)
-                sql="SELECT code, name_1 FROM ic_group_sub where main_group=%s "
-                cur.execute(sql,(id,))
-                groupsub = cur.fetchall()
+        print(id)
+        sql = "SELECT code, name_1 FROM ic_group_sub where main_group=%s "
+        cur.execute(sql, (id,))
+        groupsub = cur.fetchall()
     return jsonify(groupsub)
-
-
+    
 
 @app.route("/api/schproductfromsml")
 def schproductfromsml_api():
@@ -97,9 +165,9 @@ def schproductfromsml_api():
         return jsonify(rows)
     except Exception as e:
         return jsonify({"error": str(e)}), 500
-    
 
-@app.route('/api/save_job', methods=['POST'])
+
+@app.route("/api/save_job", methods=["POST"])
 def api_save_job():
     data = request.get_json()
 
@@ -130,7 +198,7 @@ def api_save_job():
                 data.get("warrunty"),
                 data.get("product_type"),
                 data.get("selectval"),
-                data.get("appointpment")
+                data.get("appointpment"),
             )
 
             # Optional: handle file upload field if using base64 or separate upload API
@@ -140,7 +208,6 @@ def api_save_job():
 
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
-    
 
 
 @app.route("/schsn")
