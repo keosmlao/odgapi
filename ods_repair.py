@@ -4,6 +4,7 @@ from dbconn import *
 from datetime import datetime
 
 from dbconods import *
+from dbcon_service import *
 
 
 @app.route("/api/getregister")
@@ -144,6 +145,68 @@ def get_product_detail():
         else : cur.execute("select code as item_code,name_1 as item_name,'-' as doc_no from ic_inventory where code=%s",(item_code,))
         product_detail = cur.fetchall()
     return jsonify({"data": product_detail})
+
+@app.route("/api/trademan/repair_pending")
+def get_trademan_repair_pending():
+    with getcursorservice() as cur:
+        cur.execute("""
+            SELECT
+                ROW_NUMBER() OVER (ORDER BY a.time_register DESC) as row_num,
+                b.name_1 as customer_name,
+                a.name_1 as product_name,
+                sn,
+                p_model,
+                p_brand,
+                p_access,
+                a.warrunty,
+                service_type,
+                issue,
+                doc_def,
+                user_regis,
+                emp_code,
+                a.time_register,
+                a.time_check,
+                a.time_finish_check,
+                a.qt_start,
+                a.qt_finish,
+                a.spare_reg,
+                a.spare_finish,
+                a.spare_order,
+                a.spare_order_finish,
+                a.time_repair,
+                a.time_finish_repair,
+                tel,
+                CASE 
+                    WHEN z.status_real = 1 THEN 'ລໍຖ້າກວດເຊັກ'
+                    WHEN z.status_real = 2 THEN 'ກຳລັງກວດເຊັກ'
+                    WHEN z.status_real = 3 THEN 'ລໍຖ້າສະເໜີລາຄາ'
+                    WHEN z.status_real = 4 THEN 'ກຳລັງສະເໜີລາຄາ'
+                    WHEN z.status_real = 5 THEN 'ລໍຖ້າເບີກອາໄຫຼ່'
+                    WHEN z.status_real = 6 THEN 'ກຳລັງເບີກອາໄຫຼ່'
+                    WHEN z.status_real = 7 THEN 'ກຳລັງສັ່ງຊື້ອາໄຫຼ່'
+                    WHEN z.status_real = 8 THEN 'ລໍຖ້າສ້ອມເເປງ'
+                    WHEN z.status_real = 9 THEN 'ກຳລັງສ້ອມເເປງ'
+                    WHEN z.status_real = 10 THEN 'ລໍຖ້າສົ່ງຄືນ'
+                    WHEN z.status_real = 11 THEN 'ສົ່ງຄືນສຳເລັດ'
+                    WHEN z.status_real = -1 THEN 'ຍົກເລີກເເລ້ວ'
+                    ELSE '-' 
+                END AS status_name,
+                a.code
+            FROM 
+                tb_product a
+            LEFT JOIN 
+                ar_customer b ON b.code = a.cust_code
+            LEFT JOIN 
+                tracking_tb_product z ON z.roworder = a.roworder
+            WHERE 
+                a.return_complete IS NULL 
+                AND status != 6 
+            ORDER BY 
+                a.time_register DESC 
+            LIMIT 10
+        """)
+        data = cur.fetchall()
+    return jsonify({"data":data})
 
 @app.route("/api/schproductfromsml")
 def schproductfromsml():
