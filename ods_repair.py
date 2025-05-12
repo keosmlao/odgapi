@@ -208,6 +208,119 @@ def get_trademan_repair_pending():
         data = cur.fetchall()
     return jsonify({"data":data})
 
+@app.route("/api/tracking/report_product_repair")
+def get_report_product_repair():
+    with getcursorservice() as cur:
+        cur.execute("""
+        select
+            (select count(roworder) from tracking_tb_product) as all,
+            (select count(roworder) from tracking_tb_product where status_real=1) as wait_check,
+            (select count(roworder) from tracking_tb_product where status_real=2) as in_check,
+            (select count(roworder) from tracking_tb_product where status_real=3) as wait_quo,
+            (select count(roworder) from tracking_tb_product where status_real=4) as in_quo,
+            (select count(roworder) from tracking_tb_product where status_real=5) as wait_withdraw,
+            (select count(roworder) from tracking_tb_product where status_real=6) as in_withdraw,
+            (select count(roworder) from tracking_tb_product where status_real=7) as in_purchase,
+            (select count(roworder) from tracking_tb_product where status_real=8) as wait_repair,
+            (select count(roworder) from tracking_tb_product where status_real=9) as in_repair,
+            (select count(roworder) from tracking_tb_product where status_real=10) as wait_return,
+            (select count(roworder) from tracking_tb_product where status_real=11 or status_real=-1) as complete,
+            (select count(roworder) from tracking_tb_product where status_real=-1) as cancel,
+            (select count(roworder) from tracking_tb_product where status_real=0) as wrong,
+            (select count(roworder) from tracking_tb_product where return_complete isnull and status_real NOT IN (-1,0)) as pending
+            from tb_product limit 1
+        """)
+        data = cur.fetchall()
+    return jsonify({"data":data})
+
+@app.route("/api/tracking/report_product_repair/detail")
+def get_report_product_repair_detail():
+    column_names = ["row_num", "customer_info", "product_name", "serial_number", "model", 
+                   "brand", "accessories", "warranty", "service_type", "issue", 
+                   "doc_def", "registered_by", "emp_code", "registration_time", "code"]
+    where_clauses = {
+        '1': "", 
+        '2': "WHERE z.status_real = 1", 
+        '3': "WHERE z.status_real = 2", 
+        '4': "WHERE z.status_real = 3", 
+        '5': "WHERE z.status_real = 4", 
+        '6': "WHERE z.status_real = 5", 
+        '7': "WHERE z.status_real = 6", 
+        '8': "WHERE z.status_real = 7", 
+        '9': "WHERE z.status_real = 8", 
+        '10': "WHERE z.status_real = 9",
+        '11': "WHERE z.status_real = 10",
+        '12': "WHERE z.status_real = 11 OR z.status_real = -1",
+        '0': "WHERE z.status_real = 0"
+    }
+    id = request.args.get('id', '0')
+    
+    with getcursorservice() as cur:
+          select_columns = """
+            ROW_NUMBER() OVER (ORDER BY a.time_register) as row_num,
+            b.name_1 || '-' || tel as customer_info,
+            a.name_1 as product_name,
+            sn as serial_number,
+            p_model as model,
+            p_brand as brand,
+            p_access as accessories,
+            a.warrunty as warranty,
+            service_type,
+            issue,
+            doc_def,
+            user_regis as registered_by,
+            emp_code,
+            a.time_register as registration_time,
+            a.code
+        """
+
+    if id == '12':
+            column_names.append("status_name")
+            select_columns += """,
+                CASE
+                    WHEN z.status_real = 1 THEN 'ລໍຖ້າກວດເຊັກ'
+                    WHEN z.status_real = 2 THEN 'ກໍາລັງກວດເຊັກ'
+                    WHEN z.status_real = 3 THEN 'ລໍຖ້າສະເຫນີລາຄາ'
+                    WHEN z.status_real = 4 THEN 'ກໍາລັງສະເຫນີລາຄາ'
+                    WHEN z.status_real = 5 THEN 'ລໍຖ້າເບີກອາໄຫຼ່'
+                    WHEN z.status_real = 6 THEN 'ກໍາລັງເບີກອາໄຫຼ່'
+                    WHEN z.status_real = 7 THEN 'ກໍາລັງສັ່ງຊື້ອາໄຫຼ່'
+                    WHEN z.status_real = 8 THEN 'ລໍຖ້າສ້ອມເເປງ'
+                    WHEN z.status_real = 9 THEN 'ກໍາລັງສ້ອມເເປງ'
+                    WHEN z.status_real = 10 THEN 'ລໍຖ້າສົ່ງຄືນ'
+                    WHEN z.status_real = 11 THEN 'ສົ່ງຄືນສໍາເລັດ'
+                    WHEN z.status_real = -1 THEN 'ຍົກເລີກເເລ້ວ'
+                    ELSE '-'
+                END AS status_name
+            """
+
+    base_query = f"""
+            SELECT {select_columns}
+            FROM 
+                tb_product a
+            LEFT JOIN
+                ar_customer b ON b.code = a.cust_code
+            LEFT JOIN
+                tracking_tb_product z ON z.roworder = a.roworder
+        """
+
+    where_clause = where_clauses.get(id, where_clauses['0'])
+    sql = f"{base_query} {where_clause} ORDER BY a.time_register"
+    cur.execute(sql)
+    rows = cur.fetchall()
+        
+    result = [
+    {
+        col_name: row.get(col_name) if row.get(col_name) is not None else ""
+        for col_name in column_names
+    }
+    for row in rows or []
+        ]
+
+    return jsonify({"data": result})
+
+
+
 @app.route("/api/schproductfromsml")
 def schproductfromsml():
     with getcursor() as cur:
