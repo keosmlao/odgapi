@@ -5,6 +5,8 @@ from datetime import datetime
 
 from dbconods import *
 from dbcon_service import *
+from datetime import timedelta
+
 
 
 @app.route("/api/getregister")
@@ -318,7 +320,57 @@ def get_report_product_repair_detail():
         ]
 
     return jsonify({"data": result})
-
+@app.route("/api/trademan/install_pending")
+def get_install_pending():
+    with getcursorservice() as cur: 
+        cur.execute(
+            """ 
+            SELECT 
+                row_number() OVER (ORDER BY time_register DESC) AS rnum,
+                a.code,
+                to_char(time_register,'DD-MM-YYYY HH24:MI:SS'),
+                cust_code || '-' || c.name_1,
+                to_char(appoint_date,'DD-MM-YYYY'),
+                doc_ref_1,
+                item_name,
+                pro_brand,
+                pro_model,
+                pro_type,
+                pro_size,
+                tech_code,
+                user_created,
+                a.status,
+                CASE 
+                    WHEN tech_code IS NULL THEN 'ລໍຖ້າຈັດຊ່າງຕິດຕັ້ງ'
+                    WHEN tech_code IS NOT NULL AND tech_confirm IS NULL THEN 'ລໍຖ້າຊ່າງຮັບງານ'
+                    WHEN reg_start IS NULL AND used_spare = 1 AND tech_code IS NOT NULL AND tech_confirm IS NOT NULL THEN 'ລໍຖ້າຊ່າງຂໍເບີກ'
+                    WHEN reg_start IS NOT NULL AND reg_finish IS NULL AND used_spare = 1 AND tech_code IS NOT NULL AND tech_confirm IS NOT NULL THEN 'ລໍຖ້າສາງເບີກ'
+                    WHEN reg_finish IS NOT NULL AND pick_finish IS NULL AND used_spare = 1 THEN 'ລໍຖ້າຊ່າງຮັບອາໄຫຼ່'
+                    WHEN (pick_finish IS NOT NULL AND start_install IS NULL AND used_spare = 1 AND tech_code IS NOT NULL AND tech_confirm IS NOT NULL) OR 
+                         (start_install IS NULL AND used_spare = 0 AND tech_code IS NOT NULL AND tech_confirm IS NOT NULL) THEN 'ລໍຖ້າຊ່າງຕິດຕັ້ງ'
+                    WHEN start_install IS NOT NULL AND finish_install IS NULL THEN 'ກຳລັງຕິດຕັ້ງ'
+                    WHEN finish_install IS NOT NULL AND complain_finish IS NULL THEN 'ລໍຖ້າລູກຄ້າ complain'
+                    WHEN finish_install IS NOT NULL AND complain_finish IS NOT NULL THEN 'ລໍຖ້າປິດງານ'
+                    WHEN job_finish IS NOT NULL THEN 'ປິດງານເເລ້ວ'
+                    ELSE '' 
+                END AS status_name,
+                a.roworder,
+                CASE 
+                    WHEN time_register > LOCALTIMESTAMP(0) THEN '00:00:00' 
+                    ELSE to_char(LOCALTIMESTAMP(0) - time_register, 'DD-HH24:MI:SS') 
+                END AS remaining
+            FROM 
+                ods_tb_install a
+            LEFT JOIN 
+                ar_customer c ON c.code = a.cust_code
+            ORDER BY 
+                time_register DESC 
+            LIMIT 10
+            """
+        )        
+        data = cur.fetchall()
+        print(data)
+    return jsonify({"data": data})
 
 
 @app.route("/api/schproductfromsml")
