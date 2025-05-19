@@ -6,16 +6,6 @@ from datetime import datetime, date
 
 
 
-@app.route('/saledblogin', methods=['POST'])
-def saledblogin():
-    body = request.get_json()
-    print(body)
-    with getcursor() as cur:
-        sql = "select code,telephone as role from erp_user where code=%s and password=%s"
-        cur.execute(sql,(body['username'],body['password']))
-        data= cur.fetchone()
-        print(data)
-    return jsonify(data) 
 
 @app.route('/total_sale/<id>')
 def total_sale(id):

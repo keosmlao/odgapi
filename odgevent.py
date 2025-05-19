@@ -15,7 +15,6 @@ def odgevent():
         sql = "SELECT  code,name_1,name_2 FROM erp_user where code=%s and password=%s"
         cur.execute(sql,(body['username'],body['password']))
         data= cur.fetchone()
-        print(data)
     return jsonify(data) 
 
 

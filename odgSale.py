@@ -115,7 +115,6 @@ def saletotalday():
         listitem = cur.fetchall()
     return jsonify(listitem)
 
-
 @app.route('/psilistbycust', methods=['POST'])
 def psilistbycust():
     body = request.get_json()

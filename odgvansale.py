@@ -14,6 +14,7 @@ app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
 # Ensure the folder exists
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+
 @app.route('/vansaleLogin', methods=['POST'])
 def vansaleLogin():
     body = request.get_json()
@@ -461,18 +462,17 @@ def savevansaleKip():
     body = request.get_json()
     # doc_no =getVansaleDocno('CAV')
     with getcursor() as cur:
-        # cur.execute("select address FROM erp_user where  side='600' and (address notnull or address !='')")
-        # message_ = cur.fetchall()
-        # for item in message_:
-        #     print(item['address'])
-        #     if item['address'] !='':
-        #         send_push_notification_to_device(item['address'], "ກວດສອບບິນໂອນ", "ມີບິນໂອນຂໍກວດສອບ")
+
         dateTimeObj = datetime.now()
         doc_date = dateTimeObj.strftime("%Y-%m-%d")
         doc_time = dateTimeObj.strftime("%H:%M")
-        # cur.execute("""INSERT INTO odg_vansale_bank_transection(doc_no, doc_date, bank_account, total_amount, pic,cust_code,tokend_fcm)
-        #            values(%s,%s,%s,%s,%s,%s,%s) """, 
-        #             (body['doc_no'] ,doc_date,body['bank_account'],body['total_amount'],body['payment_image'],body['cust_code'],body['tokend']))
+            # save to sml ic_trans
+        sql = """insert into ic_trans(trans_type,trans_flag,doc_date,doc_no,vat_type,cust_code,branch_code,currency_code,total_value,total_amount,doc_time,doc_format_code,creator_code,total_amount_2,total_value_2,inquiry_type,
+        sale_code,side_code,department_code,doc_ref )
+        values(2,44,%s,%s,2,%s,'00','01',%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"""
+        datatotrand = (doc_date, body['doc_no'],body['cust_code'],body['total_amount'], body['total_amount'],doc_time,'CAV',body['sale_code'], body['total_amount'],body['total_amount'],'1',body['sale_code'],
+                       body['side_code'],body['department_code'],body['route_id'])
+        cur.execute(sql, datatotrand)
         # save to sml ic_trans_detail
         for item in body['bill']:
             sql_detail = """insert into ic_trans_detail( 
@@ -483,13 +483,6 @@ def savevansaleKip():
                               item['price'], item['discount'],item['sum_amount'], '00',body['wh_code'], body['sh_code'],-1, doc_time,'1',doc_date,doc_time,
                                item['average_cost'],item['discount_amount'],item['price'],item['sum_amount'],item['item_main_code'],item['product_type'],body['route_id'])
             cur.execute(sql_detail, data_to_detail)
-            # save to sml ic_trans
-        sql = """insert into ic_trans(trans_type,trans_flag,doc_date,doc_no,vat_type,cust_code,branch_code,currency_code,total_value,total_amount,doc_time,doc_format_code,creator_code,total_amount_2,total_value_2,inquiry_type,
-        sale_code,side_code,department_code,doc_ref )
-        values(2,44,%s,%s,2,%s,'00','01',%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"""
-        datatotrand = (doc_date, body['doc_no'],body['cust_code'],body['total_amount'], body['total_amount'],doc_time,'CAV',body['sale_code'], body['total_amount'],body['total_amount'],'1',body['sale_code'],
-                       body['side_code'],body['department_code'],body['route_id'])
-        cur.execute(sql, datatotrand)
         sql_h="""
         insert into cb_trans(trans_type,trans_flag,doc_date,doc_no,total_amount,total_net_amount,tranfer_amount,total_amount_pay,ap_ar_code,pay_type,doc_format_code)
         values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"""
@@ -497,12 +490,6 @@ def savevansaleKip():
         cur.execute("""insert into cb_trans_detail(trans_type,trans_flag,doc_date,doc_no,trans_number,bank_code,bank_branch,amount,chq_due_date,doc_type,currency_code,sum_amount_2)
                     values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
                       (2,44,doc_date,body["doc_no"],"1010201","1010201",'BCEL01',body["total_amount_2"],doc_date,1,'01',body["total_amount"]))
-        # cur.execute("select address FROM erp_user where  side='600' and address notnull and address !=''")
-        # message_ = cur.fetchall()
-        # if item in message_:
-        #     print(item['address'])
-        #     send_push_notification_to_device(item['address'], "ກວດສອບບິນໂອນ", "ມີບິນໂອນຂໍກວດສອບ")
-
 
 
     return body,200

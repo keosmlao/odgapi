@@ -20,6 +20,8 @@ from  odgevent import *
 from  line_Chat import *
 # Sale Dashbord
 from  saledeshboard import *
+from  sale_report import *
+from  sale_pos import *
 # SERVICE
 from  ods_installation import *
 from  ods_repair import *
