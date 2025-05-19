@@ -311,3 +311,27 @@ def pos_inventory():
     finally:
         cur.close()
         conn.close()
+
+
+
+@app.route('/pos/inventory_qty', methods=['POST'])
+def inventory_qty():
+    body = request.get_json()
+    conn = get_connection()
+    cur = conn.cursor()
+
+    try:
+        cur.execute("BEGIN")
+        cur.execute("""
+                        select balance_qty::int from sml_ic_function_stock_balance_warehouse_location('2099-12-31', %s, %s, %s) where  balance_qty>0""", (body['item_code'],body['wh_code'],body['sh_code']))
+        listitem =  cur.fetchall()
+        conn.commit()
+        return jsonify({'list': listitem})
+
+    except Exception as e:
+        conn.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+    finally:
+        cur.close()
+        conn.close()
