@@ -130,7 +130,7 @@ def pos_stock():
 
 
 @app.route('/pos/customer')
-def customerlist_pos(query):
+def customerlist_pos():
     query = request.args.get('query')
     conn = get_connection()
     cur = conn.cursor()
@@ -292,35 +292,14 @@ def pos_doc_no():
 
 
 @app.route('/pos/inventory')
-def inventory(query):
-    query = request.args.get('query')
+def pos_inventory():
+    groupmain = request.args.get('groupmain')
     conn = get_connection()
     cur = conn.cursor()
 
     try:
         cur.execute("BEGIN")
-        cur.execute("""
-                SELECT 
-                    a.code AS cust_code,
-                    a.name_1 AS cust_name,
-                    address,
-                    COALESCE(f.name_1, '') || '-' || COALESCE(e.name_1, '') || '-' || COALESCE(d.name_1, '') AS adress1,
-                    COALESCE(telephone, '') AS telephone,
-                    area_code,
-                    logistic_area,
-                    h.name_1 AS group_main_name,
-                    i.name_1 AS group_sub_name,
-                    c.credit_status,
-                    latitude || ',' || longitude AS latlng
-                FROM ar_customer a
-                LEFT JOIN ar_customer_detail c ON a.code = c.ar_code
-                LEFT JOIN erp_province d ON d.code = a.province
-                LEFT JOIN erp_amper e ON e.code = a.amper AND e.province = a.province
-                LEFT JOIN erp_tambon f ON f.code = a.tambon AND f.province = a.province AND f.amper = a.amper
-                LEFT JOIN ar_group h ON h.code = c.group_main
-                LEFT JOIN ar_group_sub i ON i.code = c.group_sub_1
-            """)
-   
+        cur.execute("""select code,name_1,unit_cost as unit_code from ic_inventory where  balance_qty>0 where group_main like %s or name_1 like %s""", (groupmain,))
         listitem =  cur.fetchall()
         conn.commit()
         return jsonify({'list': listitem})
