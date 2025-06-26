@@ -215,7 +215,7 @@ CREATE TABLE IF NOT EXISTS odg_chatbot_line_noti
 )
 
 
-CREATE TABLE IF NOT EXISTS ods_service_type
+CREATE TABLE IF NOT EXISTS ods_bcg
 (
     roworder serial PRIMARY KEY,
 	code character varying,

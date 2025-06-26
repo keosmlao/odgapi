@@ -55,79 +55,108 @@ def saleposlogin():
         cur.close()
         conn.close()
 
-
+from flask import Flask, request, jsonify
+import psycopg2
+import psycopg2.extras
 
 @app.route('/pos/stock', methods=['POST'])
 def pos_stock():
     body = request.get_json()
+    page = int(body.get('page', 1))  # default page = 1
+    limit = page * 10
+    offset = 0
+
     conn = get_connection()
-    cur = conn.cursor()
+    cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
     
     try:
-        # ✅ Begin transaction explicitly
         cur.execute("BEGIN")
 
+        # Total count
         cur.execute("""
-            SELECT 
-                a.ic_code,
-                ic_name,
-                (b.balance_qty::int)::text,
-                ic_unit_code,
-                c.average_cost,
-                COALESCE(d.barcode, '') AS barcode,
-                group_main,
-                e.name_1 AS main_name,
-                group_sub,
-                f.name_1 AS sub_name,
-                item_brand,
-                c.average_cost::text AS average_cost,
-                g.name_1 AS item_cat_name,
-                item_category,
-                sale_price1,
-                a.unit_code,
-                (b.balance_qty::int)::text AS balance_qty,
-                url_image
-            FROM ic_inventory_price a
-            LEFT JOIN sml_ic_function_stock_balance_warehouse_location('2099-12-31', '', %s, %s) b 
-                ON b.ic_code = a.ic_code and balance_qty>0
-            LEFT JOIN ic_inventory c ON c.code = a.ic_code
-            LEFT JOIN ic_inventory_barcode d ON d.ic_code = c.code
-            LEFT JOIN ic_group e ON e.code = c.group_main
-            LEFT JOIN ic_group_sub f ON f.code = c.group_sub
-            LEFT JOIN ic_category g ON g.code = c.item_category
-            LEFT JOIN product_image h ON h.ic_code = a.ic_code
-            WHERE 
-                to_date > current_date
-                AND currency_code = %s
-                AND cust_group_1 = %s
-                AND cust_group_2 = %s
-                AND a.ic_code IN (
-                    SELECT ic_code 
-                    FROM sml_ic_function_stock_balance_warehouse_location('2099-12-31', '', %s, %s)
-                )
+            WITH stock_balances AS (
+                SELECT ic_code
+                FROM sml_ic_function_stock_balance_warehouse_location('2099-12-31', '', %s, %s)
+                WHERE balance_qty > 0
+            )
+            SELECT COUNT(*) FROM ic_inventory a
+            JOIN stock_balances sb ON sb.ic_code = a.code
+            WHERE a.group_main = %s
         """, (
             body['wh_code'],
             body['sh_code'],
-            body['currency_code'],
+            body['group_main'],
+        ))
+        total_rows = cur.fetchone()['count']
+
+        # Paginated query
+        cur.execute("""
+            WITH stock_balances AS (
+                SELECT
+                    ic_code,
+                    balance_qty::int AS balance_qty
+                FROM sml_ic_function_stock_balance_warehouse_location('2099-12-31', '', %s, %s)
+                WHERE balance_qty > 0
+            ),
+            latest_prices AS (
+                SELECT DISTINCT ON (ic_code)
+                    ic_code,
+                    sale_price1,
+                    unit_code
+                FROM ic_inventory_price
+                WHERE 
+                    current_date BETWEEN from_date AND to_date
+                    AND cust_group_1 = %s
+                    AND cust_group_2 = %s
+                    AND currency_code = %s
+                ORDER BY ic_code, roworder DESC
+            )
+            SELECT 
+                a.code,
+                a.name_1,
+                a.unit_cost AS unit_code,
+                sb.balance_qty,
+                lp.sale_price1,
+                a.average_cost,
+                h.url_image
+            FROM ic_inventory a
+            JOIN stock_balances sb ON sb.ic_code = a.code
+            LEFT JOIN latest_prices lp 
+              ON lp.ic_code = a.code 
+              AND lp.unit_code = a.unit_cost
+            LEFT JOIN product_image h ON h.ic_code = a.code
+            WHERE a.group_main = %s
+            ORDER BY a.name_1
+            LIMIT %s OFFSET %s
+        """, (
+            body['wh_code'],
+            body['sh_code'],
             body['cust_group_main'],
             body['cust_group_sub'],
-            body['wh_code'],
-            body['sh_code']
+            body['currency_code'],
+            body['group_main'],
+            limit,
+            offset
         ))
 
         listitem = cur.fetchall()
-        conn.commit()  # ✅ commit after successful query
-        return jsonify({'list': listitem})
-    
+        conn.commit()
+
+        return jsonify({
+            'list': listitem,
+            'page': page,
+            'limit': limit,
+            'total_rows': total_rows,
+            'has_more': limit < total_rows
+        })
+
     except Exception as e:
-        conn.rollback()  # ❌ rollback if any error occurs
+        conn.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
 
     finally:
         cur.close()
         conn.close()
-
-
 
 @app.route('/pos/customer')
 def customerlist_pos():
@@ -213,20 +242,20 @@ def pos_savebill():
         doc_time = dateTimeObj.strftime("%H:%M")
         # save to sml ic_trans
         sql = """insert into ic_trans(trans_type,trans_flag,doc_date,doc_no,vat_type,cust_code,branch_code,currency_code,total_value,total_amount,doc_time,doc_format_code,creator_code,total_amount_2,total_value_2,inquiry_type,
-        sale_code,side_code,department_code,doc_ref )
-        values(2,44,%s,%s,2,%s,'00','01',%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"""
+        sale_code,side_code,department_code )
+        values(2,44,%s,%s,2,%s,'00','01',%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"""
         datatotrand = (doc_date, body['doc_no'],body['cust_code'],body['total_amount'], body['total_amount'],doc_time,'CAV',body['sale_code'], body['total_amount'],body['total_amount'],'1',body['sale_code'],
-                       body['side_code'],body['department_code'],body['route_id'])
+                       body['side_code'],body['department_code'])
         cur.execute(sql, datatotrand)
         # save to sml ic_trans_detail
         for item in body['bill']:
             sql_detail = """insert into ic_trans_detail( 
             trans_type,trans_flag,doc_date,doc_no,cust_code,item_code,item_name,unit_code,qty,price,discount,
-            sum_amount,branch_code,wh_code,shelf_code,calc_flag,doc_time,inquiry_type,stand_value,divide_value,doc_date_calc,doc_time_calc,sum_of_cost,discount_amount,price_2,sum_amount_2,item_code_main,remark,doc_ref )
-            values(2,44,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,1,1,%s,%s,%s,%s,%s,%s,%s,%s,%s)"""
+            sum_amount,branch_code,wh_code,shelf_code,calc_flag,doc_time,inquiry_type,stand_value,divide_value,doc_date_calc,doc_time_calc,sum_of_cost,discount_amount,price_2,sum_amount_2,item_code_main,remark )
+            values(2,44,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,1,1,%s,%s,%s,%s,%s,%s,%s,%s)"""
             data_to_detail = (doc_date, body['doc_no'],body['cust_code'],item['item_code'], item['item_name'], item['unit_code'], item['qty'],
                               item['price'], item['discount'],item['sum_amount'], '00',body['wh_code'], body['sh_code'],-1, doc_time,'1',doc_date,doc_time,
-                               item['average_cost'],item['discount_amount'],item['price'],item['sum_amount'],item['item_main_code'],item['product_type'],body['route_id'])
+                               item['average_cost'],item['discount_amount'],item['price'],item['sum_amount'],item['item_main_code'],item['product_type'])
             cur.execute(sql_detail, data_to_detail)
         sql_h="""
         insert into cb_trans(trans_type,trans_flag,doc_date,doc_no,total_amount,total_net_amount,tranfer_amount,total_amount_pay,ap_ar_code,pay_type,doc_format_code)
@@ -258,11 +287,9 @@ def pos_doc_no():
     try:
         # ✅ Begin transaction (optional for SELECT, but good for consistency)
         cur.execute("BEGIN")
-
         now = datetime.now()
         year_month = now.strftime("%Y%m")
         prefix = 'POM'
-        
         cur.execute("""
             SELECT COALESCE(MAX(SUBSTRING(doc_no, 8, 5)), '0')::bigint AS doc_no
             FROM ic_trans
