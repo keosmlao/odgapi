@@ -30,7 +30,7 @@ def vansaleLogin():
         cur.execute(sql,(body['username'],body['password']))
         data= cur.fetchone()
         if data:
-            cur.execute("update erp_user set address=%s where  code=%s",(body['fcmToken'],body['username']))
+            cur.execute("update cashvan_user set tokend=%s where  usercode=%s",(body['fcmToken'],body['username']))
         print(data)
     return jsonify(data)
 
@@ -475,11 +475,11 @@ def savevansale():
         datatotrand = (doc_date, doc_no,body['cust_code'],body['total_amount'], body['total_amount'],doc_time,'CAV',body['sale_code'], body['total_amount'],body['total_amount'],'1',body['sale_code'],
                        body['side_code'],body['department_code'],body['route_id'])
         cur.execute(sql, datatotrand)
-        cur.execute("select address FROM erp_user where  side='600' and address notnull and address !=''")
+        cur.execute("select tokend FROM cashvan_user where  roles='cashier'")
         message_ = cur.fetchall()
         if item in message_:
-            print(item['address'])
-            send_push_notification_to_device(item['address'], "ກວດສອບບິນໂອນ", "ມີບິນໂອນຂໍກວດສອບ")
+            print(item['tokend'])
+            send_push_notification_to_device(item['tokend'], "ກວດສອບບິນໂອນ", "ມີບິນໂອນຂໍກວດສອບ")
 
     return body,200
 
@@ -680,7 +680,7 @@ def listinvoice():
 
 
 # Initialize the Firebase Admin SDK using your service account credentials
-cred = credentials.Certificate('vansale-3be8d-firebase-adminsdk-mi0zk-4d7947ca4a.json')
+cred = credentials.Certificate('vansale-3be8d-firebase-adminsdk-mi0zk-4b4cfda01b.json')
 firebase_admin.initialize_app(cred)
 
 # This function sends a push notification to a single device using the FCM token.
@@ -781,7 +781,7 @@ def listbillcountstock():
         cur.execute("""SELECT doc_no, to_char(doc_date,'dd-MM-YYYY') as doc_date, item_count, wh_code, sh_code, doc_time, user_created,b.name_1 as create_user, sign_comfirm_1, sign_comfirm_2
                         FROM public.odg_vansale_count_stock a 
                         left join erp_user b on b.code=a.user_created
-                    where a.user_created=%s and doc_date=%s""",(body['sale_code'],body['doc_date']))
+                    where a.user_created=%s and doc_date between %s and %s""",(body['sale_code'],body['from_date'],body['to_date']))
         listitem = cur.fetchall()
         print(listitem)
     return jsonify({'list':listitem})
