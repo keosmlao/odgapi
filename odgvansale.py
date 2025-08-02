@@ -480,7 +480,6 @@ def savevansale():
         if item in message_:
             print(item['tokend'])
             send_push_notification_to_device(item['tokend'], "ກວດສອບບິນໂອນ", "ມີບິນໂອນຂໍກວດສອບ")
-
     return body,200
 
 @app.route('/savevansaleKip', methods=['POST'])
